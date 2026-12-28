@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Расчёт светодиодных экранов</title>
+<meta name="description" content="Калькулятор светодиодного экрана, оптимизатор раскладки на canvas, время калибровки, подбор прошивки NovaStar по чипам и радиус изгиба мягких модулей.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wall: #E4E8EC;
+    --surface: #FFFFFF;
+    --ink: #16202B;
+    --muted: #5B6776;
+    --line: #CBD2DA;
+    --accent: #1F4FD1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wall);
+    color: var(--ink);
+    font: 16px/1.5 "IBM Plex Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 72px 24px 64px; }
+
+  .intro h1 {
+    margin: 0;
+    font-size: clamp(1.875rem, 4.2vw, 2.75rem);
+    line-height: 1.1;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .intro p { margin: 10px 0 0; font-size: 1.0625rem; color: var(--muted); }
+
+  .tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-top: 40px; }
+
+  .tool {
+    display: flex; flex-direction: column;
+    background: var(--surface); color: inherit; text-decoration: none;
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .tool:hover { border-color: var(--accent); }
+  .tool:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  .art { aspect-ratio: 16 / 9; border-bottom: 1px solid var(--line); }
+  .art svg { display: block; width: 100%; height: 100%; }
+  .art-calc { background: #EDF0F3; }
+  .art-canvas { background: #0B1020; }
+  .art-calib { background: #0B1020; }
+  .art-fw { background: #0B1020; }
+
+  /* Прошивки: при наведении чип «находит» свою прошивку */
+  .fw-line { stroke-dasharray: 120; stroke-dashoffset: 120; transition: stroke-dashoffset 0.6s ease; }
+  .tool:hover .fw-line, .tool:focus-visible .fw-line { stroke-dashoffset: 0; }
+  .fw-file { transition: stroke 0.4s 0.4s, fill 0.4s 0.4s; }
+  .tool:hover .fw-file, .tool:focus-visible .fw-file { stroke: #7DD3FC; fill: #10233A; }
+  .fw-before { transition: opacity 0.4s; }
+  .fw-after { opacity: 0; transition: opacity 0.4s 0.5s; }
+  .tool:hover .fw-before, .tool:focus-visible .fw-before { opacity: 0; }
+  .tool:hover .fw-after, .tool:focus-visible .fw-after { opacity: 1; }
+
+  .info { display: flex; flex-direction: column; flex: 1; padding: 20px 24px 24px; }
+  .info h2 { margin: 0; font-size: 1.375rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
+  .info p { margin: 8px 0 22px; color: var(--muted); max-width: 46ch; }
+  .go {
+    margin-top: auto; align-self: flex-start;
+    display: inline-flex; align-items: center; height: 40px; padding: 0 16px;
+    border-radius: 6px; background: var(--ink); color: #FFFFFF; font-weight: 500;
+    transition: background-color 0.2s;
+  }
+  .tool:hover .go, .tool:focus-visible .go { background: var(--accent); }
+
+  /* Калькулятор: при наведении проявляются границы кабинетов */
+  .cab { stroke: rgba(190, 212, 235, 0.35); transition: stroke 0.35s; }
+  .tool:hover .cab, .tool:focus-visible .cab { stroke: rgba(205, 222, 240, 0.95); }
+
+  /* Оптимизатор: при наведении экраны укладываются плотнее */
+  .scr { transform: translate(var(--dx), var(--dy)); transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .tool:hover .scr, .tool:focus-visible .scr { transform: none; }
+  .loose { transition: opacity 0.4s; }
+  .tight { opacity: 0; transition: opacity 0.4s 0.2s; }
+  .tool:hover .loose, .tool:focus-visible .loose { opacity: 0; }
+  .tool:hover .tight, .tool:focus-visible .tight { opacity: 1; }
+
+  /* Калибровка: при наведении модули выравниваются по яркости и цвету */
+  .mod { fill: var(--c); transition: fill 0.7s ease; }
+  .tool:hover .mod, .tool:focus-visible .mod { fill: #D9DEE6; }
+  .cal-before { transition: opacity 0.4s; }
+  .cal-after { opacity: 0; transition: opacity 0.4s 0.3s; }
+  .tool:hover .cal-before, .tool:focus-visible .cal-before { opacity: 0; }
+  .tool:hover .cal-after, .tool:focus-visible .cal-after { opacity: 1; }
+
+  /* Изгиб: при наведении ряд модулей сгибается в дугу */
+  .art-bend { background: #0B1020; }
+  .bj { transform: none; transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1); }
+  .tool:hover .bj, .tool:focus-visible .bj { transform: rotate(var(--a)); }
+  .bend-r { opacity: 0; transition: opacity 0.4s; }
+  .tool:hover .bend-r, .tool:focus-visible .bend-r { opacity: 1; transition-delay: 0.45s; }
+  .bend-before { transition: opacity 0.4s; }
+  .bend-after { opacity: 0; transition: opacity 0.4s 0.5s; }
+  .tool:hover .bend-before, .tool:focus-visible .bend-before { opacity: 0; }
+  .tool:hover .bend-after, .tool:focus-visible .bend-after { opacity: 1; }
+
+  /* Пятая карточка — на всю ширину: картинка слева, описание справа */
+  .tool-wide { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tool-wide .art { border-bottom: 0; border-right: 1px solid var(--line); }
+  .tool-wide .info { justify-content: center; padding: 28px 32px; }
+
+  /* На сенсорных экранах наведения нет: раскладка проигрывается один раз, когда карточка видна */
+  @media (hover: none) {
+    .cab { stroke: rgba(205, 222, 240, 0.95); }
+    .tool.in-view .scr { animation: pack 0.8s 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+    .tool.in-view .loose { animation: hide 0.4s 0.4s both; }
+    .tool.in-view .tight { animation: show 0.4s 0.7s both; }
+    .tool.in-view .mod { animation: even 0.9s 0.4s ease both; }
+    .tool.in-view .cal-before { animation: hide 0.4s 0.4s both; }
+    .tool.in-view .cal-after { animation: show 0.4s 0.8s both; }
+    .tool.in-view .fw-line { animation: draw 0.6s 0.4s ease both; }
+    .tool.in-view .fw-before { animation: hide 0.4s 0.4s both; }
+    .tool.in-view .fw-after { animation: show 0.4s 0.9s both; }
+    .tool.in-view .bj { animation: bend 0.8s 0.4s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+    .tool.in-view .bend-r { animation: show 0.4s 1s both; }
+    .tool.in-view .bend-before { animation: hide 0.4s 0.4s both; }
+    .tool.in-view .bend-after { animation: show 0.4s 0.9s both; }
+  }
+  @keyframes pack { from { transform: translate(var(--dx), var(--dy)); } to { transform: none; } }
+  @keyframes hide { to { opacity: 0; } }
+  @keyframes even { from { fill: var(--c); } to { fill: #D9DEE6; } }
+  @keyframes show { to { opacity: 1; } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes bend { from { transform: none; } to { transform: rotate(var(--a)); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scr, .loose, .tight, .cab, .go, .tool, .mod, .cal-before, .cal-after, .fw-line, .fw-file, .fw-before, .fw-after, .bj, .bend-r, .bend-before, .bend-after { transition: none; animation-duration: 0.01s; animation-delay: 0s; }
+  }
+
+  @media (max-width: 760px) {
+    .wrap { padding-top: 40px; }
+    .tools { grid-template-columns: 1fr; gap: 16px; margin-top: 28px; }
+    .tool-wide { display: flex; }
+    .tool-wide .art { border-right: 0; border-bottom: 1px solid var(--line); }
+    .tool-wide .info { padding: 20px 24px 24px; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="intro">
+    <h1>Расчёт светодиодных экранов</h1>
+    <p>Выберите инструмент под задачу.</p>
+  </header>
+
+  <nav class="tools" aria-label="Инструменты">
+    <a class="tool" href="calculator/index.html">
+      <div class="art art-calc">
+        <svg viewBox="0 0 320 180" aria-hidden="true">
+          <defs>
+            <radialGradient id="calcGlow" cx="50%" cy="42%" r="75%">
+              <stop offset="0" stop-color="#1C2835"/><stop offset="1" stop-color="#0E1419"/>
+            </radialGradient>
+          </defs>
+          <rect x="50" y="16" width="200" height="120" fill="url(#calcGlow)"/>
+          <path d="M70 16V136M90 16V136M110 16V136M130 16V136M150 16V136M170 16V136M190 16V136M210 16V136M230 16V136M50 26H250M50 36H250M50 46H250M50 56H250M50 66H250M50 76H250M50 86H250M50 96H250M50 106H250M50 116H250M50 126H250"
+                stroke="rgba(150,180,210,0.26)" stroke-width="0.6" fill="none"/>
+          <path class="cab" d="M90 16V136M130 16V136M170 16V136M210 16V136M50 46H250M50 76H250M50 106H250" stroke-width="1" fill="none"/>
+          <rect x="50" y="16" width="200" height="120" fill="none" stroke="#3A4756" stroke-width="0.8"/>
+          <g stroke="#5B6776" stroke-width="0.8" fill="none">
+            <path d="M50 150H250M50 146V154M250 146V154"/>
+            <path d="M264 16V136M260 16H268M260 136H268"/>
+          </g>
+          <g fill="#16202B" font-size="10" font-weight="500" font-family="IBM Plex Sans, Segoe UI, Roboto, Arial, sans-serif">
+            <text x="150" y="167" text-anchor="middle">3 200 мм</text>
+            <text transform="translate(279 76) rotate(-90)" text-anchor="middle">1 920 мм</text>
+          </g>
+        </svg>
+      </div>
+      <div class="info">
+        <h2>Калькулятор экрана</h2>
+        <p>Для одного экрана: размер, разрешение и количество модулей, число кабинетов, подбор контроллеров и приёмных карт.</p>
+        <span class="go">Открыть калькулятор</span>
+      </div>
+    </a>
+
+    <a class="tool" href="canvas/index.html">
+      <div class="art art-canvas">
+        <svg viewBox="0 0 320 180" aria-hidden="true">
+          <defs>
+            <pattern id="cvGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M20 0H0V20" fill="none" stroke="#1E293B" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="320" height="180" fill="url(#cvGrid)"/>
+          <rect class="loose" x="24" y="18" width="276" height="150" fill="none" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3"/>
+          <rect class="tight" x="40" y="30" width="240" height="120" fill="none" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3"/>
+          <g stroke="#FFFFFF" stroke-width="1.5">
+            <rect class="scr" style="--dx:-16px;--dy:-12px" x="40"  y="30"  width="140" height="70" rx="2" fill="#2563EB"/>
+            <rect class="scr" style="--dx:16px;--dy:-6px"   x="180" y="30"  width="100" height="70" rx="2" fill="#DB2777"/>
+            <rect class="scr" style="--dx:-10px;--dy:12px"  x="40"  y="100" width="90"  height="50" rx="2" fill="#16A34A"/>
+            <rect class="scr" style="--dx:20px;--dy:18px"   x="130" y="100" width="150" height="50" rx="2" fill="#EA580C"/>
+          </g>
+          <g font-size="9" font-family="IBM Plex Sans, Segoe UI, Roboto, Arial, sans-serif" fill="#94A3B8">
+            <text class="loose" x="24" y="12">Canvas <tspan fill="#7DD3FC" font-weight="600">2208 × 1200</tspan></text>
+            <text class="tight" x="24" y="12">Canvas <tspan fill="#7DD3FC" font-weight="600">1920 × 960</tspan></text>
+          </g>
+        </svg>
+      </div>
+      <div class="info">
+        <h2>Оптимизатор canvas</h2>
+        <p>Для нескольких экранов: раскладка на общем canvas с минимумом пустого места, выравнивание, сохранение проекта и экспорт в PNG.</p>
+        <span class="go">Открыть оптимизатор</span>
+      </div>
+    </a>
+
+    <a class="tool" href="calibration/index.html">
+      <div class="art art-calib">
+        <svg viewBox="0 0 320 180" aria-hidden="true">
+          <rect x="38" y="24" width="244" height="108" fill="#05080F"/>
+          <g>
+            <rect class="mod" style="--c:#D3CCD9" x="40" y="26" width="29" height="25"/>
+            <rect class="mod" style="--c:#C8D3DC" x="70" y="26" width="29" height="25"/>
+            <rect class="mod" style="--c:#BFC6CF" x="100" y="26" width="29" height="25"/>
+            <rect class="mod" style="--c:#D6DCD2" x="130" y="26" width="29" height="25"/>
+            <rect class="mod" style="--c:#C9CED6" x="160" y="26" width="29" height="25"/>
+            <rect class="mod" style="--c:#D9D2C8" x="190" y="26" width="29" height="25"/>
+            <rect class="mod" style="--c:#D0C8C2" x="220" y="26" width="29" height="25"/>
+            <rect class="mod" style="--c:#D9D2C8" x="250" y="26" width="29" height="25"/>
+            <rect class="mod" style="--c:#D3CCD9" x="40" y="52" width="29" height="25"/>
+            <rect class="mod" style="--c:#C6D0D8" x="70" y="52" width="29" height="25"/>
+            <rect class="mod" style="--c:#C9CED6" x="100" y="52" width="29" height="25"/>
+            <rect class="mod" style="--c:#D0C8C2" x="130" y="52" width="29" height="25"/>
+            <rect class="mod" style="--c:#E0D6CF" x="160" y="52" width="29" height="25"/>
+            <rect class="mod" style="--c:#C9CED6" x="190" y="52" width="29" height="25"/>
+            <rect class="mod" style="--c:#D9D2C8" x="220" y="52" width="29" height="25"/>
+            <rect class="mod" style="--c:#BFC6CF" x="250" y="52" width="29" height="25"/>
+            <rect class="mod" style="--c:#BFC6CF" x="40" y="78" width="29" height="25"/>
+            <rect class="mod" style="--c:#D9D2C8" x="70" y="78" width="29" height="25"/>
+            <rect class="mod" style="--c:#E0D6CF" x="100" y="78" width="29" height="25"/>
+            <rect class="mod" style="--c:#D9D2C8" x="130" y="78" width="29" height="25"/>
+            <rect class="mod" style="--c:#D0C8C2" x="160" y="78" width="29" height="25"/>
+            <rect class="mod" style="--c:#BFC6CF" x="190" y="78" width="29" height="25"/>
+            <rect class="mod" style="--c:#C9CED6" x="220" y="78" width="29" height="25"/>
+            <rect class="mod" style="--c:#C6D0D8" x="250" y="78" width="29" height="25"/>
+            <rect class="mod" style="--c:#D9D2C8" x="40" y="104" width="29" height="25"/>
+            <rect class="mod" style="--c:#E0D6CF" x="70" y="104" width="29" height="25"/>
+            <rect class="mod" style="--c:#D6DCD2" x="100" y="104" width="29" height="25"/>
+            <rect class="mod" style="--c:#D6DCD2" x="130" y="104" width="29" height="25"/>
+            <rect class="mod" style="--c:#C6D0D8" x="160" y="104" width="29" height="25"/>
+            <rect class="mod" style="--c:#C9CED6" x="190" y="104" width="29" height="25"/>
+            <rect class="mod" style="--c:#C6D0D8" x="220" y="104" width="29" height="25"/>
+            <rect class="mod" style="--c:#C6D0D8" x="250" y="104" width="29" height="25"/>
+          </g>
+          <rect x="38" y="24" width="244" height="108" fill="none" stroke="#3A4756" stroke-width="0.8"/>
+          <g transform="translate(40 146)">
+            <rect x="0" y="0" width="6" height="16" rx="3" fill="#FF6369"/>
+            <rect x="9" y="0" width="6" height="16" rx="3" fill="#3DD68C"/>
+            <rect x="18" y="0" width="6" height="16" rx="3" fill="#7B97FF"/>
+          </g>
+          <g font-size="10" font-family="IBM Plex Sans, Segoe UI, Roboto, Arial, sans-serif" fill="#94A3B8">
+            <text class="cal-before" x="72" y="158">Разброс яркости и цвета</text>
+            <text class="cal-after" x="72" y="158"><tspan fill="#7DD3FC" font-weight="600">Ровное поле</tspan> после калибровки</text>
+          </g>
+        </svg>
+      </div>
+      <div class="info">
+        <h2>Время калибровки</h2>
+        <p>Сколько займёт калибровка экрана на месте: по размеру экрана, модулям или кабинетам и камере. Результат можно скопировать и отправить менеджеру.</p>
+        <span class="go">Открыть расчёт</span>
+      </div>
+    </a>
+    <a class="tool" href="firmware/index.html">
+      <div class="art art-fw">
+        <svg viewBox="0 0 320 180" aria-hidden="true">
+          <g stroke="#5B6776" stroke-width="2">
+            <path d="M58 58H48M58 74H48M58 90H48M58 106H48M122 58H132M122 74H132M122 90H132M122 106H132M74 42V32M90 42V32M106 42V32M74 122V132M90 122V132M106 122V132"/>
+          </g>
+          <rect x="58" y="42" width="64" height="80" rx="4" fill="#1C2835" stroke="#3A4756"/>
+          <text x="90" y="80" text-anchor="middle" font-size="11" font-weight="600" fill="#E4E9EF" font-family="IBM Plex Mono, Consolas, monospace">3364S</text>
+          <text x="90" y="95" text-anchor="middle" font-size="9" fill="#94A3B8" font-family="IBM Plex Mono, Consolas, monospace">+32020</text>
+          <path class="fw-line" d="M136 82H196" stroke="#7DD3FC" stroke-width="1.5" fill="none"/>
+          <path class="fw-line" d="M188 76L196 82L188 88" stroke="#7DD3FC" stroke-width="1.5" fill="none"/>
+          <rect class="fw-file" x="200" y="50" width="84" height="64" rx="4" fill="#111827" stroke="#3A4756"/>
+          <path d="M268 50V62H284" stroke="#3A4756" fill="none"/>
+          <g font-family="IBM Plex Mono, Consolas, monospace" font-size="8" fill="#94A3B8">
+            <text x="208" y="76">DATA_MRV-N</text>
+            <text x="208" y="90" fill="#E4E9EF" font-size="10" font-weight="600">4.9.2.0</text>
+            <text x="208" y="104">.zip</text>
+          </g>
+          <g font-size="10" font-family="IBM Plex Sans, Segoe UI, Roboto, Arial, sans-serif" fill="#94A3B8">
+            <text class="fw-before" x="160" y="160" text-anchor="middle">Драйвер и декодер модуля</text>
+            <text class="fw-after" x="160" y="160" text-anchor="middle"><tspan fill="#7DD3FC" font-weight="600">Официальная прошивка</tspan> найдена</text>
+          </g>
+        </svg>
+      </div>
+      <div class="info">
+        <h2>Прошивки NovaStar по чипам</h2>
+        <p>Введите драйвер и декодер модуля — страница подберёт официальную прошивку для приёмных карт MRV и Armor и покажет рекомендованную версию.</p>
+        <span class="go">Подобрать прошивку</span>
+      </div>
+    </a>
+    <a class="tool tool-wide" href="bend/index.html">
+      <div class="art art-bend">
+        <svg viewBox="0 0 320 180" aria-hidden="true">
+          <defs>
+            <pattern id="bendDots" width="16" height="16" patternUnits="userSpaceOnUse">
+              <circle cx="1" cy="1" r="0.9" fill="#1E293B"/>
+            </pattern>
+          </defs>
+          <rect width="320" height="180" fill="url(#bendDots)"/>
+          <g class="bend-r" stroke="#94A3B8" stroke-width="0.8" stroke-dasharray="3 3" fill="none">
+            <path d="M160 138.6L239.4 124.6M160 138.6L80.6 124.6"/>
+          </g>
+          <path class="bend-r" d="M156 138.6h8M160 134.6v8" stroke="#94A3B8" stroke-width="1"/>
+          <g transform="translate(160 58)"><g class="bj" style="--a:10deg"><rect x="0.6" y="-3.5" width="26.8" height="7" rx="1" fill="#1C2835" stroke="#3A4756" stroke-width="0.8"/><path d="M1.5 3.5H26.5" stroke="#7DD3FC" stroke-width="1.6"/><g transform="translate(28 0)"><g class="bj" style="--a:20deg"><rect x="0.6" y="-3.5" width="26.8" height="7" rx="1" fill="#1C2835" stroke="#3A4756" stroke-width="0.8"/><path d="M1.5 3.5H26.5" stroke="#7DD3FC" stroke-width="1.6"/><g transform="translate(28 0)"><g class="bj" style="--a:20deg"><rect x="0.6" y="-3.5" width="26.8" height="7" rx="1" fill="#1C2835" stroke="#3A4756" stroke-width="0.8"/><path d="M1.5 3.5H26.5" stroke="#7DD3FC" stroke-width="1.6"/><g transform="translate(28 0)"><g class="bj" style="--a:20deg"><rect x="0.6" y="-3.5" width="26.8" height="7" rx="1" fill="#1C2835" stroke="#3A4756" stroke-width="0.8"/><path d="M1.5 3.5H26.5" stroke="#7DD3FC" stroke-width="1.6"/><g transform="translate(28 0)"></g></g></g></g></g></g></g></g></g>
+          <g transform="translate(160 58) scale(-1 1)"><g class="bj" style="--a:10deg"><rect x="0.6" y="-3.5" width="26.8" height="7" rx="1" fill="#1C2835" stroke="#3A4756" stroke-width="0.8"/><path d="M1.5 3.5H26.5" stroke="#7DD3FC" stroke-width="1.6"/><g transform="translate(28 0)"><g class="bj" style="--a:20deg"><rect x="0.6" y="-3.5" width="26.8" height="7" rx="1" fill="#1C2835" stroke="#3A4756" stroke-width="0.8"/><path d="M1.5 3.5H26.5" stroke="#7DD3FC" stroke-width="1.6"/><g transform="translate(28 0)"><g class="bj" style="--a:20deg"><rect x="0.6" y="-3.5" width="26.8" height="7" rx="1" fill="#1C2835" stroke="#3A4756" stroke-width="0.8"/><path d="M1.5 3.5H26.5" stroke="#7DD3FC" stroke-width="1.6"/><g transform="translate(28 0)"><g class="bj" style="--a:20deg"><rect x="0.6" y="-3.5" width="26.8" height="7" rx="1" fill="#1C2835" stroke="#3A4756" stroke-width="0.8"/><path d="M1.5 3.5H26.5" stroke="#7DD3FC" stroke-width="1.6"/><g transform="translate(28 0)"></g></g></g></g></g></g></g></g></g>
+          <g font-size="10" font-family="IBM Plex Sans, Segoe UI, Roboto, Arial, sans-serif" fill="#94A3B8">
+            <text class="bend-before" x="160" y="166" text-anchor="middle">8 модулей 320 мм в линию</text>
+            <text class="bend-after" x="160" y="166" text-anchor="middle"><tspan fill="#7DD3FC" font-weight="600">R 917 мм</tspan> · дуга 160° · в пределах</text>
+          </g>
+        </svg>
+      </div>
+      <div class="info">
+        <h2>Изгиб мягкого модуля</h2>
+        <p>Для гибких модулей серии R 320×160: радиус по размеру экрана и углу дуги, хорде, радиусу или диаметру колонны. Вид сверху, 3D и предупреждение, если изгиб круче, чем допускает производитель.</p>
+        <span class="go">Рассчитать изгиб</span>
+      </div>
+    </a>
+  </nav>
+</main>
+<script>
+  if ("IntersectionObserver" in window && matchMedia("(hover: none)").matches) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) { e.target.classList.add("in-view"); io.unobserve(e.target); }
+      }
+    }, { threshold: 0.6 });
+    document.querySelectorAll(".tool").forEach((el) => io.observe(el));
+  }
+</script>
+</body>
+</html>

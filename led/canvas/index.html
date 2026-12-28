@@ -1,0 +1,1998 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LED Canvas Optimizer v5</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#0b1020;--panel:#111827;--panel2:#0f172a;--line:#334155;
+  --text:#e5e7eb;--muted:#94a3b8;--accent:#38bdf8;
+  --ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:13px Arial,sans-serif;overflow:hidden}
+button,input,select{font:inherit;background:#0b1222;color:var(--text);border:1px solid #475569;border-radius:5px;padding:6px 8px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.danger{border-color:#ef4444;color:#fca5a5}
+.primary{background:#075985;border-color:#0ea5e9}
+.ok{border-color:#16a34a;color:#86efac}
+
+header{height:58px;padding:9px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;background:#0c1425}
+h1{font-size:18px;margin:0;white-space:nowrap}
+.homeLink{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;border:1px solid #475569;border-radius:5px;padding:6px 8px;white-space:nowrap}
+.homeLink:hover{color:var(--text);border-color:var(--accent)}
+.homeLink:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;gap:14px;flex:1}
+.metric{font-weight:700;color:#7dd3fc;font-size:17px}
+.topstat{color:var(--muted)}.topstat b{color:var(--text)}
+
+.app{display:grid;grid-template-columns:310px 1fr 310px;height:calc(100vh - 58px)}
+aside{background:var(--panel);padding:12px;overflow:auto}
+.left{border-right:1px solid var(--line)}
+.right{border-left:1px solid var(--line)}
+h2{font-size:12px;margin:5px 0 9px;color:#cbd5e1;letter-spacing:.5px}
+.section{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.btns{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0}
+.small{color:var(--muted);font-size:11px;line-height:1.4}
+.note{padding:9px;background:#0b1222;border:1px solid var(--line);border-radius:7px;line-height:1.4}
+
+.screen{padding:8px;border:1px solid var(--line);border-radius:7px;margin-bottom:6px;background:#0f172a;cursor:pointer}
+.screen.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:#0c2338}
+.screen.multi{border-color:#a78bfa;background:#1a1330}
+.screen.overlap{border-color:var(--bad)}
+.name-row{display:flex;align-items:center;gap:5px}
+.name-row b{min-width:20px}
+.name-row input{flex:1;min-width:0;font-weight:700}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:5px}
+.row label,label{display:block;color:var(--muted);font-size:10px;margin-bottom:2px}
+.screen input{width:100%;padding:5px}
+.screen .small{margin-top:4px}
+
+.canvasWrap{position:relative;overflow:hidden;background:#070b14;cursor:default}
+#canvas{
+  --zoom:1;position:absolute;left:0;top:0;width:8000px;height:6000px;margin:0;
+  transform-origin:0 0;
+  background-image:linear-gradient(#1e293b 1px,transparent 1px),linear-gradient(90deg,#1e293b 1px,transparent 1px);
+  background-size:50px 50px;
+}
+.block{
+  position:absolute;border:2px solid #fff;border-radius:4px;cursor:move;user-select:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  overflow:hidden;min-width:8px;min-height:8px;box-shadow:0 4px 16px #0008;z-index:10;touch-action:none;
+}
+.block.sel{
+  outline:3px solid var(--accent);outline-offset:2px;z-index:20;
+  filter:brightness(1.18) saturate(1.15);
+  box-shadow:0 0 0 5px rgba(56,189,248,.4),0 4px 18px #000c;
+  animation:selPulse 1.6s ease-in-out infinite;
+}
+.block.multi{outline:2px dashed #c4b5fd;outline-offset:2px}
+.block.overlap{
+  outline:3px solid var(--bad);outline-offset:2px;
+  box-shadow:0 0 0 5px rgba(239,68,68,.4),0 4px 18px #000c;
+  animation:overlapPulse 1.2s ease-in-out infinite;
+}
+.block.locked{opacity:.7;cursor:not-allowed}
+@keyframes selPulse{0%,100%{box-shadow:0 0 0 5px rgba(56,189,248,.4),0 4px 18px #000c}50%{box-shadow:0 0 0 8px rgba(56,189,248,.18),0 4px 18px #000c}}
+@keyframes overlapPulse{0%,100%{box-shadow:0 0 0 5px rgba(239,68,68,.4),0 4px 18px #000c}50%{box-shadow:0 0 0 9px rgba(239,68,68,.15),0 4px 18px #000c}}
+.block b{
+  max-width:100%;box-sizing:border-box;padding:0 calc(3px / var(--zoom));
+  font-size:calc(13px / var(--zoom));line-height:1.15;text-shadow:0 1px 3px #000;
+  white-space:normal;overflow-wrap:anywhere;word-break:break-word;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:99;overflow:hidden;
+}
+.block span{
+  max-width:100%;box-sizing:border-box;padding:0 calc(3px / var(--zoom));
+  font-size:calc(10px / var(--zoom));line-height:1.15;text-shadow:0 1px 3px #000;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none
+}
+.lockIcon{position:absolute;top:2px;right:3px;font-size:calc(12px / var(--zoom));text-shadow:0 1px 2px #000;pointer-events:none}
+.swatch{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle;flex:none}
+
+#marqueeBox{position:absolute;border:1px solid var(--accent);background:rgba(56,189,248,.15);z-index:70;pointer-events:none;display:none}
+.zoomctl{display:flex;align-items:center;gap:3px}
+.zoomctl button{padding:2px 8px;line-height:1}
+.zoomctl input{width:48px;padding:2px 4px;text-align:center}
+#bounds{position:absolute;border:2px dashed #f59e0b;pointer-events:none;display:none;z-index:5}
+.guide{position:absolute;background:#f59e0b;pointer-events:none;z-index:40}
+.guide.h{height:1px;width:100%}.guide.v{width:1px;height:100%}
+.rulerX,.rulerY{position:absolute;background:#0a1020;z-index:50;color:#64748b;font-size:9px;pointer-events:none}
+.rulerX{left:0;top:0;height:22px;width:100%;border-bottom:1px solid #334155}
+.rulerY{left:0;top:0;width:34px;height:100%;border-right:1px solid #334155}
+.rulerCorner{position:absolute;left:0;top:0;width:34px;height:22px;background:#0a1020;z-index:60;border-right:1px solid #334155;border-bottom:1px solid #334155}
+#canvasArea{position:absolute;left:34px;top:22px;right:0;bottom:0;overflow:hidden}
+.cross{position:absolute;pointer-events:none;z-index:45;background:#38bdf8;opacity:.4}
+.cross.h{height:1px;width:100%}.cross.v{width:1px;height:100%}
+.statusbar{position:absolute;bottom:0;left:0;right:0;height:30px;background:#0a1020dd;border-top:1px solid var(--line);z-index:80;display:flex;align-items:center;gap:14px;padding:0 10px;color:var(--muted);font-size:11px}
+.statusbar b{color:var(--text)}
+.stat{padding:7px 0;border-bottom:1px solid var(--line)}
+.stat strong{display:block;font-size:18px;color:#7dd3fc;margin-top:3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.check{display:flex;align-items:center;gap:6px;margin:5px 0}
+.check input{width:15px;height:15px;padding:0}
+.badge{display:inline-block;padding:2px 6px;border-radius:10px;font-size:10px;border:1px solid var(--line)}
+.badge-overlap{color:#fca5a5;border-color:#991b1b;background:#3f1414}
+.handle{position:absolute;background:#fff;border:2px solid var(--accent);border-radius:2px;z-index:30;box-sizing:border-box}
+.toast{position:fixed;bottom:36px;left:50%;transform:translateX(-50%) translateY(16px);background:#111827;border:1px solid #475569;color:var(--text);padding:10px 18px;border-radius:8px;box-shadow:0 10px 30px #000a;opacity:0;transition:opacity .25s,transform .25s;z-index:300;font-size:13px;max-width:80vw;text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#backdrop{position:fixed;inset:0;background:#000a;z-index:140;display:none}
+.panelToggle{display:none}
+.overlay{position:absolute;inset:0;background:#020617cc;z-index:100;display:none;align-items:center;justify-content:center}
+.modal{width:560px;max-height:80vh;overflow:auto;background:#111827;border:1px solid #475569;border-radius:10px;padding:16px;box-shadow:0 20px 60px #000}
+.modal h3{margin:0 0 12px}
+.algo{border:1px solid var(--line);padding:9px;border-radius:7px;margin:6px 0}
+.algo.active{border-color:var(--accent)}
+.hot{color:#fbbf24}
+
+@media (max-width:900px){
+  .homeText{display:none}
+  .panelToggle{display:inline-flex}
+  .app{grid-template-columns:1fr}
+  aside{position:fixed;top:58px;bottom:0;width:84vw;max-width:340px;z-index:150;transition:transform .25s;box-shadow:0 0 40px #000c}
+  aside.left{left:0;transform:translateX(-101%)}
+  aside.right{right:0;left:auto;transform:translateX(101%)}
+  aside.open{transform:translateX(0)}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="homeLink" href="../index.html" title="Все инструменты" aria-label="Все инструменты">←<span class="homeText">Инструменты</span></a>
+  <button class="panelToggle" onclick="UI.togglePanel('left')">☰ Экраны</button>
+  <h1>LED Canvas Optimizer <span class="small">v5</span></h1>
+  <div class="top">
+    <span>Canvas: <span class="metric" id="total">—</span></span>
+    <span class="topstat">Waste: <b id="topWaste">—</b></span>
+    <span class="topstat">Экраны: <b id="topCount">0</b></span>
+    <span class="topstat">Pixels: <b id="topPixels">0</b></span>
+    <span class="badge badge-overlap" id="overlapBadge" style="display:none">⚠ Пересечения: <b id="overlapCount">0</b></span>
+  </div>
+  <div class="btns" style="margin:0">
+    <button onclick="History.undo()" id="undoBtn">↶</button>
+    <button onclick="History.redo()" id="redoBtn">↷</button>
+    <button onclick="View.fit()">⛶ Fit</button>
+    <button onclick="UI.openOptimizer()" class="primary">⚡ Оптимизировать</button>
+    <button class="panelToggle" onclick="UI.togglePanel('right')">⚙ Параметры</button>
+  </div>
+</header>
+<div id="backdrop" onclick="UI.closePanels()"></div>
+
+<div class="app">
+<aside class="left">
+  <h2 id="listTitle">ЭКРАНЫ</h2>
+  <div id="list"></div>
+  <div class="btns">
+    <button onclick="Screens.add()">+ Экран</button>
+    <button onclick="Screens.duplicateSelected()">⧉ Дубликат</button>
+  </div>
+  <div class="btns">
+    <button onclick="Selection.selectAll()">Выбрать все</button>
+    <button onclick="Selection.clear()">Снять выбор</button>
+  </div>
+  <div class="btns">
+    <button onclick="Project.save()">💾 Сохранить</button>
+    <button onclick="Project.load()">📂 Загрузить</button>
+    <input type="file" id="fileInput" accept=".json,application/json" style="display:none" onchange="Project.handleFile(event)">
+  </div>
+  <div class="btns">
+    <button onclick="Export.png()">🖼 Экспорт PNG</button>
+  </div>
+
+  <div class="section">
+    <h2>РАСКЛАДКА</h2>
+    <div class="btns">
+      <button onclick="Packer.run('area')">Минимум площади</button>
+      <button onclick="Packer.run('width')">Минимум ширины</button>
+    </div>
+    <div class="btns">
+      <button onclick="Packer.run('height')">Минимум высоты</button>
+      <button onclick="Packer.run('balanced')">Баланс</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>СЕТКА</h2>
+    <div class="check">
+      <input type="checkbox" id="gridToggle" checked onchange="Settings.set({grid:this.checked});Render.full()">
+      <label for="gridToggle" style="color:var(--text)">Показывать сетку</label>
+    </div>
+    <div class="grid2">
+      <div>
+        <label>Шаг</label>
+        <select id="gridStep" onchange="Settings.set({gridStep:+this.value});Render.full()">
+          <option>1</option><option>10</option><option selected>50</option><option>100</option><option>500</option>
+        </select>
+      </div>
+      <div>
+        <label>Snap сетки</label>
+        <select id="gridSnap" onchange="Settings.set({gridSnap:this.value})">
+          <option value="off">Выкл</option><option value="on">Вкл</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>ГОРЯЧИЕ КЛАВИШИ</h2>
+    <div class="small">
+      Ctrl+A — все · Ctrl+клик — добавить · Shift+клик — диапазон<br>
+      Перетаскивание по пустому canvas — рамкой выделить несколько<br>
+      Стрелки — 1 px · Shift+стрелка — 10 px<br>
+      Delete — удалить · Ctrl+Z / Ctrl+Y — история<br>
+      Space+перетаскивание / средняя кнопка / two-finger swipe — панорамирование · F — Fit<br>
+      Ctrl/⌘+колесо или pinch на трекпаде — zoom к курсору<br>
+      🔒 у экрана в списке — заблокировать/разблокировать<br>
+      Тач: 1 палец — перетащить/выделить · 2 пальца — пан + масштаб
+    </div>
+  </div>
+</aside>
+
+<main class="canvasWrap" id="wrap">
+  <div class="rulerCorner"></div>
+  <div class="rulerX" id="rulerX"></div>
+  <div class="rulerY" id="rulerY"></div>
+  <div id="canvasArea">
+    <div id="canvas"><div id="bounds"></div></div>
+    <div id="crossH" class="cross h" style="display:none"></div>
+    <div id="crossV" class="cross v" style="display:none"></div>
+    <div id="marqueeBox"></div>
+  </div>
+  <div class="statusbar">
+    <span class="zoomctl">Zoom:
+      <button onclick="View.zoomStep(1/1.2)" title="Уменьшить">−</button>
+      <input id="zoomInput" type="number" min="2" max="300" value="14" onchange="View.setZoomPercent(this.value)" onkeydown="if(event.key==='Enter')this.blur()">%
+      <button onclick="View.zoomStep(1.2)" title="Увеличить">+</button>
+      <button onclick="View.setZoomPercent(100)" title="100%">1:1</button>
+    </span>
+    <span>Сетка: <b id="gridLabel">50 px</b></span>
+    <span>Snap: <b id="snapLabel">Края + центры</b></span>
+    <span>Курсор: <b id="cursorPos">X: — Y: —</b></span>
+    <span style="margin-left:auto">Выбрано: <b id="selCount">0</b></span>
+  </div>
+</main>
+
+<aside class="right">
+  <h2>ВЫБРАННОЕ</h2>
+  <div id="selectedInfo" class="note">Выбери экран.</div>
+
+  <div id="edit" class="section" style="display:none">
+    <h2>ГЕОМЕТРИЯ</h2>
+    <div class="grid2">
+      <div><label>X</label><input id="ex" type="number"></div>
+      <div><label>Y</label><input id="ey" type="number"></div>
+      <div><label>Ширина</label><input id="ew" type="number" min="1"></div>
+      <div><label>Высота</label><input id="eh" type="number" min="1"></div>
+    </div>
+    <div class="btns">
+      <button onclick="Screens.applyEdit()">Применить</button>
+      <button onclick="Screens.centerSelected()">Центрировать</button>
+    </div>
+  </div>
+
+  <div class="section" id="alignSection" style="display:none">
+    <h2>ВЫРАВНИВАНИЕ (<span id="alignCount">0</span>)</h2>
+    <div class="small">По границам выбранных экранов:</div>
+    <div class="btns">
+      <button onclick="Align.run('left')" title="По левому краю">⇤ Лево</button>
+      <button onclick="Align.run('centerH')" title="По центру (гориз.)">⇔ Центр Г</button>
+      <button onclick="Align.run('right')" title="По правому краю">⇥ Право</button>
+    </div>
+    <div class="btns">
+      <button onclick="Align.run('top')" title="По верхнему краю">⇧ Верх</button>
+      <button onclick="Align.run('centerV')" title="По центру (верт.)">⇕ Центр В</button>
+      <button onclick="Align.run('bottom')" title="По нижнему краю">⇩ Низ</button>
+    </div>
+    <div class="small" style="margin-top:6px">Распределить с равными промежутками (от 3 экранов):</div>
+    <div class="btns">
+      <button onclick="Align.distribute('h')" id="distH" disabled>↔ По горизонтали</button>
+      <button onclick="Align.distribute('v')" id="distV" disabled>↕ По вертикали</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>SNAP</h2>
+    <div class="check">
+      <input type="checkbox" id="snapToggle" checked onchange="Settings.set({snap:this.checked});Render.full()">
+      <label for="snapToggle" style="color:var(--text)">Примагничивание</label>
+    </div>
+    <div class="grid2">
+      <div>
+        <label>Порог, px</label>
+        <input type="number" id="snapThresh" value="20" min="1" max="500" onchange="Settings.set({snapThreshold:Math.max(1,+this.value)})">
+      </div>
+      <div>
+        <label>Режим</label>
+        <select id="snapMode" onchange="Settings.set({snapMode:this.value});Render.full()">
+          <option value="edges">Края</option>
+          <option value="centers">Центры</option>
+          <option value="both" selected>Края + центры</option>
+        </select>
+      </div>
+    </div>
+    <div class="small" style="margin-top:5px">Snap работает только при пересечении проекций по второй оси. Приоритет: другие экраны → центры/края → сетка.</div>
+  </div>
+
+  <div class="section">
+    <h2>ИТОГ</h2>
+    <div class="stat">Ширина<strong id="bw">—</strong></div>
+    <div class="stat">Высота<strong id="bh">—</strong></div>
+    <div class="stat">Площадь canvas<strong id="ba">—</strong></div>
+    <div class="stat">Pixels экранов<strong id="pa">—</strong></div>
+    <div class="stat">Занято<strong id="occupied">—</strong></div>
+    <div class="stat">Пустое место<strong id="waste">—</strong></div>
+    <div class="stat">Пересечения<strong id="overlapStat">—</strong></div>
+  </div>
+  <div class="section">
+    <button class="danger" onclick="Screens.deleteSelected()" id="btnDelete" disabled>Удалить выбранное</button>
+    <button onclick="Screens.clearAll()">Очистить всё</button>
+  </div>
+</aside>
+</div>
+
+<div class="overlay" id="optimizer">
+  <div class="modal">
+    <h3>⚡ Оптимизация canvas</h3>
+    <div class="small">Алгоритм перебирает варианты раскладки и выбирает лучший по критерию. Исходные координаты можно вернуть через Undo. Locked-экраны остаются на месте.</div>
+    <div class="algo active"><b>Минимум площади</b><br><span class="small">Минимизирует bounding box: ширина × высота.</span></div>
+    <div class="algo"><b>Минимум ширины</b><br><span class="small">Подходит для длинных горизонтальных canvas.</span></div>
+    <div class="algo"><b>Минимум высоты</b><br><span class="small">Подходит для вертикальных canvas.</span></div>
+    <div class="algo"><b>Баланс</b><br><span class="small">Стремится к пропорциям, близким к 16:9, с низким waste.</span></div>
+    <div class="section" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+      <h2 style="margin:0 0 8px">Целевой размер (опционально)</h2>
+      <div class="grid2">
+        <div><label>Макс. ширина</label><input id="optMaxW" type="number" min="0" placeholder="без ограничения"></div>
+        <div><label>Макс. высота</label><input id="optMaxH" type="number" min="0" placeholder="без ограничения"></div>
+      </div>
+      <div class="small" style="margin-top:4px">Если задано — алгоритм старается уложиться в эти пределы.</div>
+    </div>
+    <div class="btns" style="margin-top:12px">
+      <button class="primary" onclick="Packer.run('area',true)">Минимум площади</button>
+      <button onclick="Packer.run('width',true)">Ширина</button>
+      <button onclick="Packer.run('height',true)">Высота</button>
+      <button onclick="Packer.run('balanced',true)">Баланс</button>
+      <button onclick="UI.closeOptimizer()">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   LED Canvas Optimizer v5
+   Улучшения: модульная структура, единый state, автосохранение,
+   валидация загрузки, учёт locked при packing, целевой размер,
+   инкрементальный рендер блоков, константы вместо магии.
+   ============================================================ */
+
+const COLORS = [
+  '#2563eb','#db2777','#16a34a','#ea580c','#7c3aed','#0891b2',
+  '#ca8a04','#e11d48','#0d9488','#a855f7','#f97316','#64748b'
+];
+
+const CONST = {
+  DEFAULT_W: 800,
+  DEFAULT_H: 600,
+  MIN_SIZE: 10,
+  HISTORY_LIMIT: 60,
+  SNAP_DEFAULT: 20,
+  GRID_DEFAULT: 50,
+  CANVAS_W: 8000,
+  CANVAS_H: 6000,
+  EXPORT_MAX_DIM: 2400,
+  EXPORT_PAD: 50,
+  EXPORT_LABEL_H: 64,
+  AUTOSAVE_KEY: 'led-canvas-optimizer-v5',
+  AUTOSAVE_DELAY: 800
+};
+
+/* ---------- State ---------- */
+const State = {
+  screens: [],          // {name, w, h, x, y, locked}
+  selected: new Set(),  // indices
+  anchorIndex: -1,
+  scale: 0.14,
+  panX: 20,
+  panY: 20,
+  settings: {
+    snap: true,
+    snapThreshold: CONST.SNAP_DEFAULT,
+    snapMode: 'both',
+    grid: true,
+    gridStep: CONST.GRID_DEFAULT,
+    gridSnap: 'off'
+  }
+};
+
+/* ---------- Utils ---------- */
+const $ = id => document.getElementById(id);
+const cloneScreens = () => JSON.parse(JSON.stringify(State.screens));
+const esc = v => String(v).replace(/[&<>"']/g, m => ({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[m]));
+const overlap = (a1, a2, b1, b2) => Math.min(a2, b2) - Math.max(a1, b1) > 0;
+const pos = e => e.touches && e.touches.length
+  ? e.touches[0]
+  : (e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : e);
+const touchDist = e => {
+  const a = e.touches[0], b = e.touches[1];
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+};
+const touchMid = e => {
+  const a = e.touches[0], b = e.touches[1];
+  return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+};
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('show'));
+  setTimeout(() => {
+    t.classList.remove('show');
+    setTimeout(() => t.remove(), 300);
+  }, 2600);
+}
+
+function confirmDialog(msg, onYes) {
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.style.display = 'flex';
+  ov.innerHTML = `
+    <div class="modal" style="width:360px">
+      <h3>Подтверждение</h3>
+      <div class="small" style="margin-bottom:14px">${esc(msg)}</div>
+      <div class="btns" style="justify-content:flex-end">
+        <button id="cdNo">Отмена</button>
+        <button class="danger" id="cdYes">Да, удалить</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#cdNo').onclick = () => ov.remove();
+  ov.querySelector('#cdYes').onclick = () => { ov.remove(); onYes(); };
+  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+}
+
+/* ---------- Settings ---------- */
+const Settings = {
+  set(partial) {
+    Object.assign(State.settings, partial);
+    Project.scheduleAutosave();
+  }
+};
+
+/* ---------- Bounds & Geometry ---------- */
+const Geometry = {
+  bounds() {
+    const s = State.screens;
+    if (!s.length) return { minX: 0, minY: 0, maxX: 0, maxY: 0, w: 0, h: 0 };
+    const minX = Math.min(...s.map(x => x.x));
+    const minY = Math.min(...s.map(x => x.y));
+    const maxX = Math.max(...s.map(x => x.x + x.w));
+    const maxY = Math.max(...s.map(x => x.y + x.h));
+    return { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY };
+  },
+
+  computeOverlaps() {
+    const bad = new Set();
+    const s = State.screens;
+    for (let i = 0; i < s.length; i++) {
+      for (let j = i + 1; j < s.length; j++) {
+        const a = s[i], b = s[j];
+        if (overlap(a.x, a.x + a.w, b.x, b.x + b.w) &&
+            overlap(a.y, a.y + a.h, b.y, b.y + b.h)) {
+          bad.add(i);
+          bad.add(j);
+        }
+      }
+    }
+    return bad;
+  },
+
+  applyGrid(v) {
+    if (State.settings.gridSnap !== 'on') return v;
+    const g = State.settings.gridStep;
+    return Math.round(v / g) * g;
+  },
+
+  snapPosition(x, y, w, h, idx) {
+    if (!State.settings.snap) return { x, y, guides: [] };
+    const th = State.settings.snapThreshold;
+    const mode = State.settings.snapMode;
+    const candidates = [];
+    const screens = State.screens;
+
+    for (let i = 0; i < screens.length; i++) {
+      if (i === idx) continue;
+      const t = screens[i];
+      const ovY = overlap(y, y + h, t.y, t.y + t.h);
+      const ovX = overlap(x, x + w, t.x, t.x + t.w);
+
+      if (ovY) {
+        if (mode !== 'centers') {
+          for (const [a, b] of [[x, t.x], [x, t.x + t.w], [x + w, t.x], [x + w, t.x + t.w]]) {
+            if (Math.abs(a - b) <= th) {
+              candidates.push({ axis: 'x', d: b - a, x: b - (a === x + w ? w : 0), y, kind: 'edge' });
+            }
+          }
+        }
+        if (mode !== 'edges') {
+          const c1 = x + w / 2, c2 = t.x + t.w / 2;
+          if (Math.abs(c1 - c2) <= th) {
+            candidates.push({ axis: 'x', d: c2 - c1, x: t.x + t.w / 2 - w / 2, y, kind: 'center' });
+          }
+        }
+      }
+      if (ovX) {
+        if (mode !== 'centers') {
+          for (const [a, b] of [[y, t.y], [y, t.y + t.h], [y + h, t.y], [y + h, t.y + t.h]]) {
+            if (Math.abs(a - b) <= th) {
+              candidates.push({ axis: 'y', d: b - a, x, y: b - (a === y + h ? h : 0), kind: 'edge' });
+            }
+          }
+        }
+        if (mode !== 'edges') {
+          const c1 = y + h / 2, c2 = t.y + t.h / 2;
+          if (Math.abs(c1 - c2) <= th) {
+            candidates.push({ axis: 'y', d: c2 - c1, x, y: t.y + t.h / 2 - h / 2, kind: 'center' });
+          }
+        }
+      }
+    }
+
+    candidates.sort((a, b) => Math.abs(a.d) - Math.abs(b.d));
+    const bx = candidates.find(c => c.axis === 'x');
+    const by = candidates.find(c => c.axis === 'y');
+    const guides = [];
+    if (bx) { x = bx.x; guides.push({ o: 'v', p: bx.x, kind: bx.kind }); }
+    else x = Geometry.applyGrid(x);
+    if (by) { y = by.y; guides.push({ o: 'h', p: by.y, kind: by.kind }); }
+    else y = Geometry.applyGrid(y);
+    return { x, y, guides };
+  }
+};
+
+/* ---------- History ---------- */
+const History = {
+  stack: [],
+  future: [],
+
+  push() {
+    this.stack.push(cloneScreens());
+    if (this.stack.length > CONST.HISTORY_LIMIT) this.stack.shift();
+    this.future = [];
+    this.updateButtons();
+    Project.scheduleAutosave();
+  },
+
+  undo() {
+    if (!this.stack.length) return;
+    this.future.push(cloneScreens());
+    State.screens = this.stack.pop();
+    State.selected.clear();
+    State.anchorIndex = -1;
+    Render.full();
+    this.updateButtons();
+  },
+
+  redo() {
+    if (!this.future.length) return;
+    this.stack.push(cloneScreens());
+    State.screens = this.future.pop();
+    State.selected.clear();
+    State.anchorIndex = -1;
+    Render.full();
+    this.updateButtons();
+  },
+
+  updateButtons() {
+    $('undoBtn').disabled = !this.stack.length;
+    $('redoBtn').disabled = !this.future.length;
+  }
+};
+
+/* ---------- Selection ---------- */
+const Selection = {
+  select(i) {
+    State.selected.clear();
+    State.selected.add(i);
+    State.anchorIndex = i;
+  },
+
+  selectAll() {
+    State.selected = new Set(State.screens.map((_, i) => i));
+    Render.full();
+  },
+
+  clear() {
+    State.selected.clear();
+    State.anchorIndex = -1;
+    Render.full();
+  },
+
+  listSelect(e, i) {
+    if (e.ctrlKey) {
+      if (State.selected.has(i)) State.selected.delete(i);
+      else State.selected.add(i);
+    } else if (e.shiftKey && State.anchorIndex >= 0) {
+      State.selected.clear();
+      const a = Math.min(State.anchorIndex, i);
+      const b = Math.max(State.anchorIndex, i);
+      for (let j = a; j <= b; j++) State.selected.add(j);
+    } else {
+      State.selected.clear();
+      State.selected.add(i);
+    }
+    State.anchorIndex = i;
+    Render.full();
+  }
+};
+
+/* ---------- Screens ---------- */
+const Screens = {
+  add() {
+    History.push();
+    const q = Geometry.bounds();
+    const w = CONST.DEFAULT_W;
+    const h = CONST.DEFAULT_H;
+    const x = State.screens.length ? q.maxX + 40 : 0;
+    const y = State.screens.length ? q.minY : 0;
+    State.screens.push({
+      name: 'Экран ' + (State.screens.length + 1),
+      w, h, x, y, locked: false
+    });
+    Selection.select(State.screens.length - 1);
+    Render.full();
+    View.fit();
+  },
+
+  duplicateSelected() {
+    if (State.selected.size !== 1) return;
+    const s = State.screens[[...State.selected][0]];
+    const q = Geometry.bounds();
+    History.push();
+    State.screens.push({
+      ...s,
+      name: s.name + ' копия',
+      x: q.maxX + 40,
+      y: q.minY,
+      locked: false
+    });
+    Selection.select(State.screens.length - 1);
+    Render.full();
+  },
+
+  deleteSelected() {
+    if (!State.selected.size) return;
+    const n = State.selected.size;
+    confirmDialog(`Удалить выбранные экраны (${n})?`, () => {
+      History.push();
+      State.screens = State.screens.filter((_, i) => !State.selected.has(i));
+      State.selected.clear();
+      State.anchorIndex = -1;
+      Render.full();
+      toast('Удалено: ' + n);
+    });
+  },
+
+  clearAll() {
+    if (!State.screens.length) return;
+    confirmDialog('Удалить все экраны?', () => {
+      History.push();
+      State.screens = [];
+      State.selected.clear();
+      State.anchorIndex = -1;
+      Render.full();
+    });
+  },
+
+  toggleLock(i) {
+    History.push();
+    State.screens[i].locked = !State.screens[i].locked;
+    Render.full();
+  },
+
+  _editingKey: null,
+
+  changeSize(i, key, value, opts) {
+    const v = +value;
+    if (v <= 0 || !isFinite(v)) return;
+    if (State.screens[i].locked) { toast('Экран заблокирован 🔒'); Render.list(); return; }
+    const live = opts && opts.live;
+    const sameSession = this._editingKey && this._editingKey.i === i && this._editingKey.key === key;
+    if (!sameSession) {
+      History.push();
+      this._editingKey = { i, key };
+    }
+    State.screens[i][key] = v;
+    if (live) {
+      // Лёгкое обновление: канвас/ручки/статистика, но без Render.list() —
+      // иначе пересборка <input> на каждый символ сбрасывала бы фокус и курсор во время ввода.
+      Render.blocksOnly();
+      Render.handles();
+      Render.stats();
+      Project.scheduleAutosave();
+    } else {
+      this._editingKey = null;
+      Render.full();
+    }
+  },
+
+  applyEdit() {
+    if (State.selected.size !== 1) return;
+    const i = [...State.selected][0];
+    const s = State.screens[i];
+    if (s.locked) { toast('Экран заблокирован 🔒'); return; }
+    History.push();
+    s.x = +$('ex').value;
+    s.y = +$('ey').value;
+    s.w = Math.max(1, +$('ew').value);
+    s.h = Math.max(1, +$('eh').value);
+    Render.full();
+  },
+
+  centerSelected() {
+    if (!State.selected.size) return;
+    const movable = [...State.selected].filter(i => !State.screens[i].locked);
+    if (!movable.length) { toast('Все выбранные экраны заблокированы 🔒'); return; }
+    History.push();
+    const q = Geometry.bounds();
+    movable.forEach(i => {
+      const s = State.screens[i];
+      s.x = q.minX + Math.round((q.w - s.w) / 2);
+      s.y = q.minY + Math.round((q.h - s.h) / 2);
+    });
+    Render.full();
+  },
+
+  normalize() {
+    if (!State.screens.length) return;
+    const q = Geometry.bounds();
+    State.screens.forEach(s => {
+      s.x -= q.minX;
+      s.y -= q.minY;
+    });
+  }
+};
+
+/* ---------- Align ---------- */
+const Align = {
+  run(mode) {
+    if (State.selected.size < 2) return;
+    const arr = [...State.selected].filter(i => !State.screens[i].locked).map(i => State.screens[i]);
+    if (arr.length < 2) { toast('Недостаточно незаблокированных экранов для выравнивания 🔒'); return; }
+    History.push();
+    if (mode === 'left') {
+      const v = Math.min(...arr.map(s => s.x));
+      arr.forEach(s => s.x = v);
+    } else if (mode === 'right') {
+      const v = Math.max(...arr.map(s => s.x + s.w));
+      arr.forEach(s => s.x = Math.round(v - s.w));
+    } else if (mode === 'top') {
+      const v = Math.min(...arr.map(s => s.y));
+      arr.forEach(s => s.y = v);
+    } else if (mode === 'bottom') {
+      const v = Math.max(...arr.map(s => s.y + s.h));
+      arr.forEach(s => s.y = Math.round(v - s.h));
+    } else if (mode === 'centerH') {
+      const c = arr.reduce((a, s) => a + s.x + s.w / 2, 0) / arr.length;
+      arr.forEach(s => s.x = Math.round(c - s.w / 2));
+    } else if (mode === 'centerV') {
+      const c = arr.reduce((a, s) => a + s.y + s.h / 2, 0) / arr.length;
+      arr.forEach(s => s.y = Math.round(c - s.h / 2));
+    }
+    Render.full();
+  },
+
+  distribute(axis) {
+    if (State.selected.size < 3) return;
+    const arr = [...State.selected].filter(i => !State.screens[i].locked).map(i => State.screens[i]);
+    if (arr.length < 3) { toast('Недостаточно незаблокированных экранов для распределения 🔒'); return; }
+    History.push();
+    if (axis === 'h') {
+      arr.sort((a, b) => a.x - b.x);
+      const min = arr[0].x;
+      const max = arr[arr.length - 1].x + arr[arr.length - 1].w;
+      const totalW = arr.reduce((a, s) => a + s.w, 0);
+      const gap = (max - min - totalW) / (arr.length - 1);
+      let cx = min;
+      arr.forEach(s => { s.x = Math.round(cx); cx += s.w + gap; });
+    } else {
+      arr.sort((a, b) => a.y - b.y);
+      const min = arr[0].y;
+      const max = arr[arr.length - 1].y + arr[arr.length - 1].h;
+      const totalH = arr.reduce((a, s) => a + s.h, 0);
+      const gap = (max - min - totalH) / (arr.length - 1);
+      let cy = min;
+      arr.forEach(s => { s.y = Math.round(cy); cy += s.h + gap; });
+    }
+    Render.full();
+  }
+};
+
+/* ---------- Packer ---------- */
+const Packer = {
+  packWithWidth(width, movableIndices) {
+    // movableIndices — индексы, которые можно двигать; остальные locked остаются
+    const arr = movableIndices
+      .map(i => ({ i, w: State.screens[i].w, h: State.screens[i].h }))
+      .sort((a, b) => b.h - a.h || b.w - a.w);
+
+    // locked как уже размещённые
+    const placed = State.screens
+      .map((s, i) => ({ i, x: s.x, y: s.y, w: s.w, h: s.h, locked: s.locked }))
+      .filter(p => p.locked);
+
+    for (const a of arr) {
+      let best = null;
+      const xs = new Set([0]);
+      placed.forEach(p => {
+        xs.add(p.x + p.w);
+        xs.add(Math.max(0, p.x + a.w - width));
+      });
+      for (const x of [...xs]) {
+        if (x < 0 || x + a.w > width) continue;
+        let y = 0;
+        for (const p of placed) {
+          if (x < p.x + p.w && x + a.w > p.x) y = Math.max(y, p.y + p.h);
+        }
+        const score = y * width + (x + a.w);
+        if (!best || score < best.score) best = { x, y, score };
+      }
+      if (!best) {
+        best = {
+          x: 0,
+          y: placed.length ? Math.max(...placed.map(p => p.y + p.h)) : 0
+        };
+      }
+      State.screens[a.i].x = best.x;
+      State.screens[a.i].y = best.y;
+      placed.push({ x: best.x, y: best.y, w: a.w, h: a.h, locked: false });
+    }
+    Screens.normalize();
+    return Geometry.bounds();
+  },
+
+  run(mode = 'area', fromModal = false) {
+    if (!State.screens.length) return;
+    if (fromModal) UI.closeOptimizer();
+
+    const maxW = fromModal ? (+$('optMaxW').value || 0) : 0;
+    const maxH = fromModal ? (+$('optMaxH').value || 0) : 0;
+
+    History.push();
+
+    const movable = State.screens
+      .map((s, i) => (s.locked ? null : i))
+      .filter(i => i !== null);
+
+    if (!movable.length) {
+      toast('Все экраны заблокированы — нечего упаковывать');
+      return;
+    }
+
+    const sumW = movable.reduce((a, i) => a + State.screens[i].w, 0);
+    const maxScreenW = Math.max(...movable.map(i => State.screens[i].w));
+    const totalPixels = movable.reduce((a, i) => a + State.screens[i].w * State.screens[i].h, 0);
+    const base = Math.max(maxScreenW, Math.ceil(Math.sqrt(totalPixels)));
+
+    const cands = [];
+    for (let f = 0.5; f <= 1.6; f += 0.05) {
+      cands.push(Math.max(maxScreenW, Math.round(base * f / 10) * 10));
+    }
+    cands.push(sumW, maxScreenW);
+    if (maxW > 0) cands.push(maxW);
+
+    let best = null;
+    const uniqueW = [...new Set(cands)].filter(w => w >= maxScreenW);
+
+    for (const w of uniqueW) {
+      if (maxW > 0 && w > maxW) continue;
+      const snapshot = cloneScreens();
+      const q = this.packWithWidth(w, movable);
+      if (maxH > 0 && q.h > maxH) {
+        State.screens = snapshot;
+        continue;
+      }
+      let score;
+      if (mode === 'width') score = q.w * 1e6 + q.h;
+      else if (mode === 'height') score = q.h * 1e6 + q.w;
+      else if (mode === 'balanced') score = Math.abs(q.w / q.h - 16 / 9) * q.w * q.h + q.w * q.h * 1e-6;
+      else score = q.w * q.h;
+
+      if (!best || score < best.score) {
+        best = { score, state: cloneScreens() };
+      }
+      State.screens = snapshot;
+    }
+
+    if (best) {
+      State.screens = best.state;
+      Screens.normalize();
+      Render.full();
+      View.fit();
+      toast('Раскладка обновлена');
+    } else {
+      toast('Не удалось уложиться в заданные пределы');
+    }
+  }
+};
+
+/* ---------- View (zoom / pan / fit) ---------- */
+const View = {
+  fit() {
+    const q = Geometry.bounds();
+    if (!State.screens.length) {
+      State.scale = 0.14;
+      State.panX = 20;
+      State.panY = 20;
+      Render.full();
+      return;
+    }
+    const area = $('canvasArea');
+    const w = area.clientWidth - 50;
+    const h = area.clientHeight - 50;
+    State.scale = Math.min(w / q.w, h / q.h, 0.8);
+    State.scale = Math.max(0.02, State.scale);
+    State.panX = 40 + (w - q.w * State.scale) / 2;
+    State.panY = 35 + (h - q.h * State.scale) / 2;
+    Render.full();
+  },
+
+  zoomAt(factor, cx, cy) {
+    const old = State.scale;
+    const newS = Math.min(3, Math.max(0.02, old * factor));
+    const rect = $('canvasArea').getBoundingClientRect();
+    const x = cx - rect.left;
+    const y = cy - rect.top;
+    State.panX = x - (x - State.panX) * (newS / old);
+    State.panY = y - (y - State.panY) * (newS / old);
+    State.scale = newS;
+    Render.full();
+  },
+
+  zoomStep(f) {
+    const rect = $('canvasArea').getBoundingClientRect();
+    this.zoomAt(f, rect.left + rect.width / 2, rect.top + rect.height / 2);
+  },
+
+  setZoomPercent(v) {
+    v = Math.max(2, Math.min(300, +v || 100));
+    const rect = $('canvasArea').getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    this.zoomAt((v / 100) / State.scale, cx, cy);
+  }
+};
+
+/* ---------- Guides ---------- */
+const Guides = {
+  show(gs) {
+    this.clear();
+    gs.forEach(g => {
+      const el = document.createElement('div');
+      el.className = 'guide ' + (g.o === 'h' ? 'h' : 'v');
+      if (g.o === 'h') el.style.top = (g.p * State.scale + State.panY) + 'px';
+      else el.style.left = (g.p * State.scale + State.panX) + 'px';
+      $('canvas').appendChild(el);
+    });
+  },
+  clear() {
+    document.querySelectorAll('.guide').forEach(e => e.remove());
+  }
+};
+
+/* ---------- LabelFit: перенос и автоподбор подписи внутри блока ---------- */
+const LabelFit = {
+  SIZES: [13, 12, 11, 10, 9, 8, 7, 6],  // экранные px, от крупного к мелкому
+  LH: 1.15,                              // должен совпадать с line-height в CSS
+  PAD: 3,                                // внутренний отступ, экранные px
+
+  _ctx: null,
+  ctx() {
+    if (!this._ctx) this._ctx = document.createElement('canvas').getContext('2d');
+    return this._ctx;
+  },
+
+  // Разбивает текст на строки по ширине maxW. Слово длиннее строки режется посимвольно
+  // (так же, как это делает CSS overflow-wrap:anywhere).
+  wrap(ctx, text, maxW) {
+    const src = String(text == null ? '' : text);
+    if (!(maxW > 0)) return [src];
+    const out = [];
+    let cur = '';
+    for (const word of src.split(/\s+/).filter(Boolean)) {
+      let w = word;
+      while (ctx.measureText(w).width > maxW && w.length > 1) {
+        if (cur) { out.push(cur); cur = ''; }
+        let k = 1;
+        while (k < w.length && ctx.measureText(w.slice(0, k + 1)).width <= maxW) k++;
+        out.push(w.slice(0, k));
+        w = w.slice(k);
+      }
+      const test = cur ? cur + ' ' + w : w;
+      if (!cur || ctx.measureText(test).width <= maxW) cur = test;
+      else { out.push(cur); cur = w; }
+    }
+    if (cur) out.push(cur);
+    return out.length ? out : [''];
+  },
+
+  lines(text, maxW, font) {
+    const ctx = this.ctx();
+    ctx.font = font;
+    return this.wrap(ctx, text, maxW).length;
+  },
+
+  textW(text, font) {
+    const ctx = this.ctx();
+    ctx.font = font;
+    return ctx.measureText(String(text)).width;
+  },
+
+  /**
+   * Подгоняет подпись блока под его габариты:
+   * длинное имя переносится на несколько строк, кегль уменьшается,
+   * второстепенные строки (размер / координаты) скрываются, если места нет.
+   */
+  apply(el, s, i) {
+    const nameEl = el.querySelector('b');
+    if (!nameEl) return;
+    const spans = Array.from(el.querySelectorAll('span')).filter(sp => !sp.classList.contains('lockIcon'));
+    const scale = State.scale || 1;
+
+    // Доступное место в экранных px
+    const availW = s.w * scale - this.PAD * 2 - 1;
+    const availH = s.h * scale - this.PAD * 2;
+
+    const hideAll = () => {
+      nameEl.style.display = 'none';
+      spans.forEach(sp => { sp.style.display = 'none'; });
+    };
+    if (availW < 8 || availH < 7) { hideAll(); return; }
+
+    const name = (i + 1) + '. ' + s.name;
+
+    // 1. Самый крупный кегль, при котором имя целиком помещается по высоте
+    let fs = null, ln = 1;
+    for (const c of this.SIZES) {
+      const n = this.lines(name, availW, 'bold ' + c + 'px Arial');
+      if (n * c * this.LH <= availH) { fs = c; ln = n; break; }
+    }
+    // 2. Не влезло даже минимальным — берём минимальный и обрезаем по строкам
+    if (fs === null) {
+      fs = this.SIZES[this.SIZES.length - 1];
+      ln = this.lines(name, availW, 'bold ' + fs + 'px Arial');
+    }
+    const maxLines = Math.max(1, Math.floor(availH / (fs * this.LH)));
+    const shown = Math.min(ln, maxLines);
+
+    nameEl.style.display = '-webkit-box';
+    nameEl.style.setProperty('-webkit-line-clamp', String(shown));
+    nameEl.style.setProperty('line-clamp', String(shown));
+    nameEl.style.fontSize = (fs / scale) + 'px';
+
+    // 3. Остаток высоты отдаём под размер и координаты
+    const sub = Math.max(6, Math.round(fs * 0.78));
+    const subH = sub * this.LH;
+    let rest = availH - shown * fs * this.LH;
+    spans.forEach(sp => {
+      const fits = rest >= subH && this.textW(sp.textContent, sub + 'px Arial') <= availW;
+      if (fits) {
+        sp.style.display = '';
+        sp.style.fontSize = (sub / scale) + 'px';
+        rest -= subH;
+      } else {
+        sp.style.display = 'none';
+      }
+    });
+  },
+
+  applyTo(el) {
+    const i = +el.dataset.i;
+    const s = State.screens[i];
+    if (s) this.apply(el, s, i);
+  }
+};
+
+/* ---------- Render ---------- */
+const Render = {
+  full() {
+    this.list();
+    this.blocks();
+    this.handles();
+    this.stats();
+    this.rulers();
+    History.updateButtons();
+  },
+
+  list() {
+    const n = State.screens.length;
+    $('listTitle').textContent = n + ' ЭКРАН' + (n === 1 ? '' : 'ОВ');
+    const overlaps = Geometry.computeOverlaps();
+    $('list').innerHTML = State.screens.map((s, i) => `
+      <div class="screen ${State.selected.has(i) ? 'active' : ''} ${State.selected.size > 1 && State.selected.has(i) ? 'multi' : ''} ${overlaps.has(i) ? 'overlap' : ''}"
+           onclick="Selection.listSelect(event,${i})">
+        <div class="name-row">
+          <span class="swatch" style="background:${COLORS[i % COLORS.length]}"></span>
+          <b>${i + 1}.</b>
+          <input value="${esc(s.name)}" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()"
+                 onchange="State.screens[${i}].name=this.value;Render.blocks();Project.scheduleAutosave()">
+          <button onclick="event.stopPropagation();Screens.toggleLock(${i})"
+                  title="${s.locked ? 'Разблокировать' : 'Заблокировать'}"
+                  style="padding:2px 6px;flex:none">${s.locked ? '🔒' : '🔓'}</button>
+        </div>
+        <div class="row">
+          <div><label>Ширина</label>
+            <input type="number" value="${s.w}" min="1" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()"
+                   oninput="Screens.changeSize(${i},'w',this.value,{live:true})" onchange="Screens.changeSize(${i},'w',this.value)">
+          </div>
+          <div><label>Высота</label>
+            <input type="number" value="${s.h}" min="1" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()"
+                   oninput="Screens.changeSize(${i},'h',this.value,{live:true})" onchange="Screens.changeSize(${i},'h',this.value)">
+          </div>
+        </div>
+        <div class="small">X ${s.x} / Y ${s.y}${overlaps.has(i) ? ' · <span style="color:var(--bad)">пересечение</span>' : ''}</div>
+      </div>`).join('');
+    $('btnDelete').disabled = !State.selected.size;
+  },
+
+  blocks() {
+    Guides.clear();
+    const c = $('canvas');
+    c.style.setProperty('--zoom', State.scale);
+    c.style.transform = `translate(${State.panX}px,${State.panY}px) scale(${State.scale})`;
+    if (State.settings.grid) {
+      c.style.backgroundSize = State.settings.gridStep + 'px ' + State.settings.gridStep + 'px';
+    } else {
+      c.style.backgroundImage = 'none';
+    }
+
+    // Remove old blocks
+    Array.from(c.querySelectorAll('.block')).forEach(e => e.remove());
+
+    const overlaps = Geometry.computeOverlaps();
+    State.screens.forEach((s, i) => {
+      const b = document.createElement('div');
+      b.className = 'block' +
+        (State.selected.has(i) ? ' sel' : '') +
+        (State.selected.size > 1 && State.selected.has(i) ? ' multi' : '') +
+        (overlaps.has(i) ? ' overlap' : '') +
+        (s.locked ? ' locked' : '');
+      b.style.left = s.x + 'px';
+      b.style.top = s.y + 'px';
+      b.style.width = s.w + 'px';
+      b.style.height = s.h + 'px';
+      b.style.background = COLORS[i % COLORS.length] + 'cc';
+      b.dataset.i = i;
+      b.innerHTML = `<b>${i + 1}. ${esc(s.name)}</b><span>${s.w}×${s.h}</span><span>X:${s.x} Y:${s.y}</span>${s.locked ? '<span class="lockIcon">🔒</span>' : ''}`;
+      LabelFit.apply(b, s, i);
+      b.onmousedown = e => Interaction.startDrag(e, i);
+      b.addEventListener('touchstart', e => Interaction.startDrag(e, i), { passive: false });
+      b.onclick = e => {
+        e.stopPropagation();
+        if (e.ctrlKey) {
+          if (State.selected.has(i)) State.selected.delete(i);
+          else State.selected.add(i);
+        } else if (e.shiftKey && State.anchorIndex >= 0) {
+          State.selected.clear();
+          for (let j = Math.min(State.anchorIndex, i); j <= Math.max(State.anchorIndex, i); j++) {
+            State.selected.add(j);
+          }
+        } else {
+          State.selected.clear();
+          State.selected.add(i);
+        }
+        State.anchorIndex = i;
+        Render.full();
+      };
+      c.appendChild(b);
+    });
+  },
+
+  // Fast path during drag/resize — only update positions/sizes
+  blocksOnly() {
+    document.querySelectorAll('.block').forEach(b => {
+      const i = +b.dataset.i;
+      const s = State.screens[i];
+      b.style.left = s.x + 'px';
+      b.style.top = s.y + 'px';
+      b.style.width = s.w + 'px';
+      b.style.height = s.h + 'px';
+      const spans = b.querySelectorAll('span');
+      if (spans.length >= 2) {
+        spans[0].textContent = `${s.w}×${s.h}`;
+        spans[1].textContent = `X:${s.x} Y:${s.y}`;
+      }
+      LabelFit.apply(b, s, i);
+    });
+  },
+
+  handles() {
+    document.querySelectorAll('.handle').forEach(h => h.remove());
+    if (State.selected.size !== 1) return;
+    const i = [...State.selected][0];
+    const s = State.screens[i];
+    if (s.locked) return;
+
+    const c = $('canvas');
+    const hs = 9 / State.scale;
+    const defs = [
+      ['nw', s.x, s.y], ['n', s.x + s.w / 2, s.y], ['ne', s.x + s.w, s.y],
+      ['e', s.x + s.w, s.y + s.h / 2], ['se', s.x + s.w, s.y + s.h],
+      ['s', s.x + s.w / 2, s.y + s.h], ['sw', s.x, s.y + s.h], ['w', s.x, s.y + s.h / 2]
+    ];
+    const cursors = {
+      nw: 'nwse-resize', n: 'ns-resize', ne: 'nesw-resize', e: 'ew-resize',
+      se: 'nwse-resize', s: 'ns-resize', sw: 'nesw-resize', w: 'ew-resize'
+    };
+    defs.forEach(([corner, cx, cy]) => {
+      const h = document.createElement('div');
+      h.className = 'handle';
+      h.style.width = hs + 'px';
+      h.style.height = hs + 'px';
+      h.style.left = (cx - hs / 2) + 'px';
+      h.style.top = (cy - hs / 2) + 'px';
+      h.style.cursor = cursors[corner];
+      h.onmousedown = e => Interaction.startResize(e, i, corner);
+      h.addEventListener('touchstart', e => Interaction.startResize(e, i, corner), { passive: false });
+      c.appendChild(h);
+    });
+  },
+
+  stats() {
+    const q = Geometry.bounds();
+    const pixels = State.screens.reduce((a, s) => a + s.w * s.h, 0);
+    const area = q.w * q.h;
+    const waste = area ? 100 * (1 - pixels / area) : 0;
+    const overlaps = Geometry.computeOverlaps();
+
+    $('total').textContent = State.screens.length ? `${q.w} × ${q.h} px` : '—';
+    $('topWaste').textContent = State.screens.length ? waste.toFixed(2) + ' %' : '—';
+    $('topCount').textContent = State.screens.length;
+    $('topPixels').textContent = pixels.toLocaleString('ru-RU');
+    $('overlapBadge').style.display = overlaps.size ? 'inline-block' : 'none';
+    $('overlapCount').textContent = overlaps.size;
+
+    $('bw').textContent = State.screens.length ? q.w + ' px' : '—';
+    $('bh').textContent = State.screens.length ? q.h + ' px' : '—';
+    $('ba').textContent = State.screens.length ? area.toLocaleString('ru-RU') + ' px²' : '—';
+    $('pa').textContent = pixels.toLocaleString('ru-RU') + ' px²';
+    $('occupied').textContent = area ? ((pixels / area) * 100).toFixed(2) + ' %' : '—';
+    $('waste').textContent = area ? waste.toFixed(2) + ' %' : '—';
+    $('overlapStat').textContent = overlaps.size ? overlaps.size + ' экр. ⚠' : 'нет';
+
+    if (document.activeElement !== $('zoomInput')) {
+      $('zoomInput').value = Math.round(State.scale * 100);
+    }
+    $('gridLabel').textContent = State.settings.gridStep + ' px';
+    $('selCount').textContent = State.selected.size;
+    const snapMode = State.settings.snapMode;
+    $('snapLabel').textContent = State.settings.snap
+      ? (snapMode === 'both' ? 'Края + центры' : snapMode === 'edges' ? 'Края' : 'Центры')
+      : 'Выкл';
+
+    if (State.selected.size === 1) {
+      const i = [...State.selected][0];
+      const s = State.screens[i];
+      $('selectedInfo').innerHTML = `<b>${i + 1}. ${esc(s.name)}</b><br>${s.w} × ${s.h} px<br>X: ${s.x} · Y: ${s.y}`;
+      $('edit').style.display = 'block';
+      $('ex').value = s.x;
+      $('ey').value = s.y;
+      $('ew').value = s.w;
+      $('eh').value = s.h;
+    } else {
+      $('selectedInfo').innerHTML = State.selected.size
+        ? `Выбрано экранов: <b>${State.selected.size}</b>`
+        : 'Выбери экран.';
+      $('edit').style.display = 'none';
+    }
+
+    $('alignSection').style.display = State.selected.size > 1 ? 'block' : 'none';
+    $('alignCount').textContent = State.selected.size;
+    $('distH').disabled = State.selected.size < 3;
+    $('distV').disabled = State.selected.size < 3;
+
+    const bd = $('bounds');
+    bd.style.display = State.screens.length ? 'block' : 'none';
+    if (State.screens.length) {
+      bd.style.left = q.minX + 'px';
+      bd.style.top = q.minY + 'px';
+      bd.style.width = q.w + 'px';
+      bd.style.height = q.h + 'px';
+    }
+  },
+
+  rulers() {
+    const rx = $('rulerX'), ry = $('rulerY');
+    rx.innerHTML = '';
+    ry.innerHTML = '';
+    const step = this.niceStep(80 / State.scale);
+    for (let x = Math.floor((-State.panX / State.scale) / step) * step;
+         x < ((-State.panX + rx.clientWidth) / State.scale);
+         x += step) {
+      const t = document.createElement('span');
+      t.style.position = 'absolute';
+      t.style.left = (x * State.scale + State.panX + 2) + 'px';
+      t.style.top = '5px';
+      t.textContent = Math.round(x);
+      rx.appendChild(t);
+    }
+    for (let y = Math.floor((-State.panY / State.scale) / step) * step;
+         y < ((-State.panY + ry.clientHeight) / State.scale);
+         y += step) {
+      const t = document.createElement('span');
+      t.style.position = 'absolute';
+      t.style.top = (y * State.scale + State.panY + 2) + 'px';
+      t.style.left = '3px';
+      t.textContent = Math.round(y);
+      ry.appendChild(t);
+    }
+  },
+
+  niceStep(target) {
+    const p = Math.pow(10, Math.floor(Math.log10(target)));
+    for (const n of [1, 2, 5, 10]) if (n * p >= target) return n * p;
+    return 10 * p;
+  }
+};
+
+/* ---------- Interaction (drag / resize / pan / marquee / pinch) ---------- */
+const Interaction = {
+  drag: null,
+  resize: null,
+  panning: null,
+  marquee: null,
+  pinch: null,
+  spacePressed: false,
+  justMarqueed: false,
+
+  startDrag(e, i) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'mousedown' && e.button !== 0) return;
+
+    if (!State.selected.has(i)) {
+      if (e.ctrlKey) State.selected.add(i);
+      else {
+        State.selected.clear();
+        State.selected.add(i);
+      }
+      State.anchorIndex = i;
+    }
+    Render.full();
+
+    if (State.screens[i].locked) {
+      toast('Экран заблокирован 🔒 — снимите блокировку, чтобы двигать');
+      return;
+    }
+
+    History.push();
+    const rect = $('canvasArea').getBoundingClientRect();
+    const p = pos(e);
+    const s = State.screens[i];
+    const sx = (p.clientX - rect.left - State.panX) / State.scale;
+    const sy = (p.clientY - rect.top - State.panY) / State.scale;
+
+    this.drag = {
+      i,
+      startX: s.x,
+      startY: s.y,
+      mouseX: sx,
+      mouseY: sy,
+      items: [...State.selected]
+        .filter(j => !State.screens[j].locked)
+        .map(j => ({ i: j, x: State.screens[j].x, y: State.screens[j].y }))
+    };
+
+    window.onmousemove = e => this.moveDrag(e);
+    window.onmouseup = () => this.stopDrag();
+    window.ontouchmove = e => this.moveDrag(e);
+    window.ontouchend = () => this.stopDrag();
+  },
+
+  moveDrag(e) {
+    if (!this.drag) return;
+    e.preventDefault?.();
+    const rect = $('canvasArea').getBoundingClientRect();
+    const p = pos(e);
+    const mx = (p.clientX - rect.left - State.panX) / State.scale;
+    const my = (p.clientY - rect.top - State.panY) / State.scale;
+    let dx = Math.round(mx - this.drag.mouseX);
+    let dy = Math.round(my - this.drag.mouseY);
+
+    const lead = State.screens[this.drag.i];
+    const nx = this.drag.startX + dx;
+    const ny = this.drag.startY + dy;
+    const sn = Geometry.snapPosition(nx, ny, lead.w, lead.h, this.drag.i);
+    dx += sn.x - nx;
+    dy += sn.y - ny;
+
+    this.drag.items.forEach(o => {
+      State.screens[o.i].x = o.x + dx;
+      State.screens[o.i].y = o.y + dy;
+    });
+    Guides.show(sn.guides);
+    Render.blocksOnly();
+    Render.stats();
+  },
+
+  stopDrag() {
+    this.drag = null;
+    Guides.clear();
+    window.onmousemove = null;
+    window.onmouseup = null;
+    window.ontouchmove = null;
+    window.ontouchend = null;
+    Render.full();
+  },
+
+  startResize(e, i, corner) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'mousedown' && e.button !== 0) return;
+    if (State.screens[i].locked) return;
+
+    History.push();
+    const rect = $('canvasArea').getBoundingClientRect();
+    const p = pos(e);
+    const mx = (p.clientX - rect.left - State.panX) / State.scale;
+    const my = (p.clientY - rect.top - State.panY) / State.scale;
+
+    this.resize = {
+      i,
+      corner,
+      start: { ...State.screens[i] },
+      mouseX: mx,
+      mouseY: my
+    };
+
+    window.onmousemove = e => this.moveResize(e);
+    window.onmouseup = () => this.stopResize();
+    window.ontouchmove = e => this.moveResize(e);
+    window.ontouchend = () => this.stopResize();
+  },
+
+  moveResize(e) {
+    if (!this.resize) return;
+    e.preventDefault?.();
+    const rect = $('canvasArea').getBoundingClientRect();
+    const p = pos(e);
+    const mx = (p.clientX - rect.left - State.panX) / State.scale;
+    const my = (p.clientY - rect.top - State.panY) / State.scale;
+    const dx = mx - this.resize.mouseX;
+    const dy = my - this.resize.mouseY;
+    const st = this.resize.start;
+    const c = this.resize.corner;
+    const s = State.screens[this.resize.i];
+    let nx = st.x, ny = st.y, nw = st.w, nh = st.h;
+    const min = CONST.MIN_SIZE;
+
+    if (c.includes('e')) nw = Math.max(min, st.w + dx);
+    if (c.includes('s')) nh = Math.max(min, st.h + dy);
+    if (c.includes('w')) { nw = Math.max(min, st.w - dx); nx = st.x + st.w - nw; }
+    if (c.includes('n')) { nh = Math.max(min, st.h - dy); ny = st.y + st.h - nh; }
+
+    s.x = Math.round(nx);
+    s.y = Math.round(ny);
+    s.w = Math.round(nw);
+    s.h = Math.round(nh);
+    Render.blocksOnly();
+    Render.handles();
+    Render.stats();
+  },
+
+  stopResize() {
+    this.resize = null;
+    window.onmousemove = null;
+    window.onmouseup = null;
+    window.ontouchmove = null;
+    window.ontouchend = null;
+    Render.full();
+  },
+
+  // Canvas area pointer down (marquee / pan / pinch)
+  canvasDown(e) {
+    if (e.touches && e.touches.length === 2) {
+      e.preventDefault();
+      this.pinch = { lastDist: touchDist(e), lastMid: touchMid(e) };
+      window.ontouchmove = e => this.pinchMove(e);
+      window.ontouchend = () => this.pinchEnd();
+      return;
+    }
+    const p = pos(e);
+    if (e.button === 1 || (e.type === 'mousedown' && e.button === 0 && this.spacePressed)) {
+      e.preventDefault();
+      this.panning = { x: p.clientX, y: p.clientY, px: State.panX, py: State.panY };
+      window.onmousemove = e => this.movePan(e);
+      window.onmouseup = () => this.stopPan();
+      window.ontouchmove = e => this.movePan(e);
+      window.ontouchend = () => this.stopPan();
+      return;
+    }
+    if (e.type === 'touchstart' || (e.type === 'mousedown' && e.button === 0)) {
+      this.startMarquee(e);
+    }
+  },
+
+  movePan(e) {
+    if (!this.panning) return;
+    e.preventDefault?.();
+    const p = pos(e);
+    State.panX = this.panning.px + p.clientX - this.panning.x;
+    State.panY = this.panning.py + p.clientY - this.panning.y;
+    Render.full();
+  },
+
+  stopPan() {
+    this.panning = null;
+    window.onmousemove = null;
+    window.onmouseup = null;
+    window.ontouchmove = null;
+    window.ontouchend = null;
+  },
+
+  pinchMove(e) {
+    if (!this.pinch || e.touches.length < 2) return;
+    e.preventDefault();
+    const d = touchDist(e);
+    const m = touchMid(e);
+    const old = State.scale;
+    const newS = Math.min(3, Math.max(0.02, old * (d / this.pinch.lastDist)));
+    const rect = $('canvasArea').getBoundingClientRect();
+    const x = this.pinch.lastMid.x - rect.left;
+    const y = this.pinch.lastMid.y - rect.top;
+    State.panX = x - (x - State.panX) * (newS / old);
+    State.panY = y - (y - State.panY) * (newS / old);
+    State.panX += (m.x - this.pinch.lastMid.x);
+    State.panY += (m.y - this.pinch.lastMid.y);
+    State.scale = newS;
+    this.pinch.lastDist = d;
+    this.pinch.lastMid = m;
+    Render.full();
+  },
+
+  pinchEnd() {
+    this.pinch = null;
+    window.ontouchmove = null;
+    window.ontouchend = null;
+  },
+
+  startMarquee(e) {
+    e.preventDefault();
+    const rect = $('canvasArea').getBoundingClientRect();
+    const p = pos(e);
+    this.marquee = {
+      x0: p.clientX - rect.left,
+      y0: p.clientY - rect.top,
+      x1: p.clientX - rect.left,
+      y1: p.clientY - rect.top,
+      additive: !!(e.ctrlKey || e.shiftKey),
+      moved: false
+    };
+    window.onmousemove = e => this.moveMarquee(e);
+    window.onmouseup = () => this.stopMarquee();
+    window.ontouchmove = e => this.moveMarquee(e);
+    window.ontouchend = () => this.stopMarquee();
+  },
+
+  moveMarquee(e) {
+    if (!this.marquee) return;
+    e.preventDefault?.();
+    const rect = $('canvasArea').getBoundingClientRect();
+    const p = pos(e);
+    this.marquee.x1 = p.clientX - rect.left;
+    this.marquee.y1 = p.clientY - rect.top;
+    if (!this.marquee.moved &&
+        (Math.abs(this.marquee.x1 - this.marquee.x0) > 3 ||
+         Math.abs(this.marquee.y1 - this.marquee.y0) > 3)) {
+      this.marquee.moved = true;
+      $('marqueeBox').style.display = 'block';
+    }
+    if (!this.marquee.moved) return;
+    const mb = $('marqueeBox');
+    const l = Math.min(this.marquee.x0, this.marquee.x1);
+    const t = Math.min(this.marquee.y0, this.marquee.y1);
+    const w = Math.abs(this.marquee.x1 - this.marquee.x0);
+    const h = Math.abs(this.marquee.y1 - this.marquee.y0);
+    mb.style.left = l + 'px';
+    mb.style.top = t + 'px';
+    mb.style.width = w + 'px';
+    mb.style.height = h + 'px';
+  },
+
+  stopMarquee() {
+    if (!this.marquee) return;
+    const mb = $('marqueeBox');
+    mb.style.display = 'none';
+    mb.style.width = '0px';
+    mb.style.height = '0px';
+    if (this.marquee.moved) {
+      const l = Math.min(this.marquee.x0, this.marquee.x1);
+      const t = Math.min(this.marquee.y0, this.marquee.y1);
+      const w = Math.abs(this.marquee.x1 - this.marquee.x0);
+      const h = Math.abs(this.marquee.y1 - this.marquee.y0);
+      const cx0 = (l - State.panX) / State.scale;
+      const cy0 = (t - State.panY) / State.scale;
+      const cx1 = (l + w - State.panX) / State.scale;
+      const cy1 = (t + h - State.panY) / State.scale;
+      if (!this.marquee.additive) State.selected.clear();
+      State.screens.forEach((s, i) => {
+        if (s.x < cx1 && s.x + s.w > cx0 && s.y < cy1 && s.y + s.h > cy0) {
+          State.selected.add(i);
+        }
+      });
+      this.justMarqueed = true;
+      Render.full();
+    }
+    this.marquee = null;
+    window.onmousemove = null;
+    window.onmouseup = null;
+    window.ontouchmove = null;
+    window.ontouchend = null;
+  }
+};
+
+/* ---------- Project (save / load / autosave) ---------- */
+const Project = {
+  _autosaveTimer: null,
+
+  scheduleAutosave() {
+    clearTimeout(this._autosaveTimer);
+    this._autosaveTimer = setTimeout(() => this.autosave(), CONST.AUTOSAVE_DELAY);
+  },
+
+  autosave() {
+    try {
+      const data = {
+        version: 5,
+        savedAt: new Date().toISOString(),
+        settings: State.settings,
+        screens: State.screens
+      };
+      localStorage.setItem(CONST.AUTOSAVE_KEY, JSON.stringify(data));
+    } catch (e) {
+      // quota or private mode — silently ignore
+    }
+  },
+
+  loadAutosave() {
+    try {
+      const raw = localStorage.getItem(CONST.AUTOSAVE_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!Array.isArray(d.screens)) return false;
+      State.screens = this.normalizeScreens(d.screens);
+      if (d.settings) Object.assign(State.settings, d.settings);
+      this.syncSettingsUI();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  normalizeScreens(arr) {
+    return arr.map(s => ({
+      name: String(s.name || 'Экран'),
+      w: Math.max(1, +s.w || 100),
+      h: Math.max(1, +s.h || 100),
+      x: +s.x || 0,
+      y: +s.y || 0,
+      locked: !!s.locked
+    }));
+  },
+
+  save() {
+    const data = {
+      version: 5,
+      savedAt: new Date().toISOString(),
+      settings: State.settings,
+      screens: State.screens
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'led-canvas-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Проект сохранён');
+  },
+
+  load() {
+    $('fileInput').click();
+  },
+
+  handleFile(e) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) {
+      toast('Файл слишком большой (макс. 5 МБ)');
+      e.target.value = '';
+      return;
+    }
+    const r = new FileReader();
+    r.onload = ev => {
+      try {
+        const d = JSON.parse(ev.target.result);
+        if (!Array.isArray(d.screens)) throw new Error('Нет массива screens');
+        if (d.screens.length > 500) throw new Error('Слишком много экранов (макс. 500)');
+        History.push();
+        State.screens = this.normalizeScreens(d.screens);
+        if (d.settings && typeof d.settings === 'object') {
+          Object.assign(State.settings, d.settings);
+        }
+        this.syncSettingsUI();
+        State.selected.clear();
+        State.anchorIndex = -1;
+        Render.full();
+        View.fit();
+        toast('Проект загружен');
+      } catch (err) {
+        toast('Не удалось загрузить: ' + err.message);
+      }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  },
+
+  syncSettingsUI() {
+    $('gridToggle').checked = State.settings.grid;
+    $('gridStep').value = State.settings.gridStep;
+    $('gridSnap').value = State.settings.gridSnap;
+    $('snapToggle').checked = State.settings.snap;
+    $('snapThresh').value = State.settings.snapThreshold;
+    $('snapMode').value = State.settings.snapMode;
+  }
+};
+
+/* ---------- Export ---------- */
+const Export = {
+  png() {
+    if (!State.screens.length) {
+      toast('Нет экранов для экспорта');
+      return;
+    }
+    const q = Geometry.bounds();
+    const pad = CONST.EXPORT_PAD;
+    const labelH = CONST.EXPORT_LABEL_H;
+    const maxDim = CONST.EXPORT_MAX_DIM;
+    let s = Math.min(maxDim / q.w, maxDim / q.h, 4);
+    if (!isFinite(s) || s <= 0) s = 1;
+
+    const cw = Math.round(q.w * s) + pad * 2;
+    const ch = Math.round(q.h * s) + pad * 2 + labelH;
+    const cnv = document.createElement('canvas');
+    cnv.width = cw;
+    cnv.height = ch;
+    const ctx = cnv.getContext('2d');
+
+    ctx.fillStyle = '#0b1020';
+    ctx.fillRect(0, 0, cw, ch);
+
+    const pixels = State.screens.reduce((a, sc) => a + sc.w * sc.h, 0);
+    const area = q.w * q.h;
+    const waste = area ? 100 * (1 - pixels / area) : 0;
+
+    ctx.fillStyle = '#e5e7eb';
+    ctx.font = 'bold 22px Arial';
+    ctx.fillText(`LED Canvas — ${q.w} × ${q.h} px, экранов: ${State.screens.length}`, pad, 32);
+    ctx.font = '13px Arial';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(
+      `Waste: ${waste.toFixed(2)}% · Занято: ${(100 - waste).toFixed(2)}% · Pixels: ${pixels.toLocaleString('ru-RU')} px²`,
+      pad, 52
+    );
+
+    State.screens.forEach((sc, i) => {
+      const x = pad + (sc.x - q.minX) * s;
+      const y = pad + labelH + (sc.y - q.minY) * s;
+      const w = sc.w * s;
+      const h = sc.h * s;
+      ctx.fillStyle = COLORS[i % COLORS.length];
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, w, h);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+
+      const availW = Math.max(8, w - 10);
+      const subFs = Math.max(9, Math.min(14, w / 14));
+      let nameFs = Math.max(10, Math.min(18, w / 10));
+      let lines = [];
+      // Уменьшаем кегль, пока имя не уложится по высоте (оставляем место под размер)
+      while (true) {
+        ctx.font = 'bold ' + nameFs + 'px Arial';
+        lines = LabelFit.wrap(ctx, sc.name, availW);
+        if (lines.length * nameFs * 1.2 + subFs * 1.3 <= h - 8 || nameFs <= 8) break;
+        nameFs -= 1;
+      }
+      const lineH = nameFs * 1.2;
+      const total = lines.length * lineH + subFs * 1.3;
+      let ty = y + h / 2 - total / 2 + nameFs * 0.9;
+      lines.forEach(l => { ctx.fillText(l, x + w / 2, ty); ty += lineH; });
+      ctx.font = subFs + 'px Arial';
+      ctx.fillText(`${sc.w}×${sc.h}`, x + w / 2, ty + subFs * 0.25);
+
+      ctx.textAlign = 'left';
+      ctx.restore();
+    });
+
+    try {
+      const url = cnv.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'led-canvas-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png';
+      a.click();
+      toast('Изображение сохранено');
+    } catch (err) {
+      toast('Не удалось экспортировать (слишком большой canvas)');
+    }
+  }
+};
+
+/* ---------- UI helpers ---------- */
+const UI = {
+  openOptimizer() {
+    $('optimizer').style.display = 'flex';
+  },
+  closeOptimizer() {
+    $('optimizer').style.display = 'none';
+  },
+  togglePanel(side) {
+    const el = document.querySelector('aside.' + side);
+    const willOpen = !el.classList.contains('open');
+    document.querySelectorAll('aside').forEach(a => a.classList.remove('open'));
+    $('backdrop').style.display = 'none';
+    if (willOpen) {
+      el.classList.add('open');
+      $('backdrop').style.display = 'block';
+    }
+  },
+  closePanels() {
+    document.querySelectorAll('aside').forEach(a => a.classList.remove('open'));
+    $('backdrop').style.display = 'none';
+  }
+};
+
+/* ---------- Event wiring ---------- */
+(function initEvents() {
+  const area = $('canvasArea');
+
+  area.onmousedown = e => Interaction.canvasDown(e);
+  area.addEventListener('touchstart', e => Interaction.canvasDown(e), { passive: false });
+
+  area.onwheel = e => {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      // Pinch-to-zoom на трекпаде (браузер репортит его как wheel+ctrlKey — трекпад MacBook не тачскрин,
+      // отдельного touch-события для pinch тут не будет) или осознанный Ctrl/⌘+колесо на мыши.
+      const factor = Math.min(1.18, Math.max(0.85, Math.exp(-e.deltaY * 0.012)));
+      View.zoomAt(factor, e.clientX, e.clientY);
+    } else {
+      // Обычный скролл колесом мыши или two-finger swipe на трекпаде — панорамирование,
+      // без него на Mac-трекпаде (нет физической средней кнопки) панорамировать нечем, кроме Space+drag.
+      // Лёгкий путь: двигаем только transform канваса и линейку, без пересборки блоков (тик может быть частым).
+      State.panX -= e.deltaX;
+      State.panY -= e.deltaY;
+      $('canvas').style.transform = `translate(${State.panX}px,${State.panY}px) scale(${State.scale})`;
+      Render.rulers();
+    }
+  };
+
+  area.onmousemove = e => {
+    const r = area.getBoundingClientRect();
+    const x = Math.round((e.clientX - r.left - State.panX) / State.scale);
+    const y = Math.round((e.clientY - r.top - State.panY) / State.scale);
+    $('cursorPos').textContent = `X: ${x} Y: ${y}`;
+    $('crossV').style.display = 'block';
+    $('crossH').style.display = 'block';
+    $('crossV').style.left = (e.clientX - r.left) + 'px';
+    $('crossH').style.top = (e.clientY - r.top) + 'px';
+  };
+
+  area.onclick = e => {
+    if (Interaction.justMarqueed) {
+      Interaction.justMarqueed = false;
+      return;
+    }
+    if (e.target !== area && e.target !== $('canvas')) return;
+    Selection.clear();
+  };
+
+  document.addEventListener('keydown', e => {
+    const tag = document.activeElement?.tagName;
+    if (e.code === 'Space' && tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+      Interaction.spacePressed = true;
+      $('wrap').style.cursor = 'grab';
+      e.preventDefault();
+    }
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    if (e.key === 'f' || e.key === 'F') {
+      e.preventDefault();
+      View.fit();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      e.shiftKey ? History.redo() : History.undo();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      History.redo();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+      e.preventDefault();
+      Selection.selectAll();
+      return;
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      Screens.deleteSelected();
+      return;
+    }
+    if (!State.selected.size) return;
+
+    const step = e.shiftKey ? 10 : 1;
+    let dx = 0, dy = 0;
+    if (e.key === 'ArrowLeft') dx = -step;
+    if (e.key === 'ArrowRight') dx = step;
+    if (e.key === 'ArrowUp') dy = -step;
+    if (e.key === 'ArrowDown') dy = step;
+    if (!dx && !dy) return;
+
+    const movable = [...State.selected].filter(i => !State.screens[i].locked);
+    if (!movable.length) return;
+
+    e.preventDefault();
+    History.push();
+    const lead = movable[0];
+    movable.forEach(i => {
+      State.screens[i].x += dx;
+      State.screens[i].y += dy;
+    });
+    if (State.settings.snap) {
+      const s = State.screens[lead];
+      const sn = Geometry.snapPosition(s.x, s.y, s.w, s.h, lead);
+      const ax = sn.x - s.x;
+      const ay = sn.y - s.y;
+      movable.forEach(i => {
+        State.screens[i].x += ax;
+        State.screens[i].y += ay;
+      });
+    }
+    Render.full();
+  });
+
+  document.addEventListener('keyup', e => {
+    if (e.code === 'Space') {
+      Interaction.spacePressed = false;
+      $('wrap').style.cursor = '';
+    }
+  });
+})();
+
+/* ---------- Boot ---------- */
+(function boot() {
+  Project.syncSettingsUI();
+  const restored = Project.loadAutosave();
+  Render.full();
+  View.fit();
+  if (restored) toast('Восстановлен последний сеанс');
+})();
+</script>
+</body>
+</html>

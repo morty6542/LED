@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Изгиб модулей и кабинетов</title>
+<meta name="description" content="Изгиб LED-экрана из мягких модулей 320×160 и кабинетов 500×500: экран-дуга или колонна, ползунок изгиба, проверка по таблице производителя и стыка по кругу.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Палитра и шрифты — как на главной и в калькуляторе экрана */
+:root{
+  --bg:#E4E8EC; --panel:#FFFFFF; --panel-2:#EEF1F4; --ink:#16202B; --ink-2:#3F4B59; --ink-3:#5B6776;
+  --line:#CBD2DA; --line-2:#B8C1CB; --grid:#E3E7EC;
+  --accent:#1F4FD1; --accent-ink:#1A43B3; --accent-soft:#EAF0FD; --on-accent:#FFFFFF;
+  --body:#8A94A1;
+  --ok:#1E9E5A; --warn:#F5A524; --crit:#D92D20;
+  --ok-ink:#177245; --warn-ink:#8A4B00; --crit-ink:#B42318;
+  --ok-bg:#E7F4EC; --warn-bg:#FFF4E5; --crit-bg:#FDEEEC;
+  --z-ok:#9BD5B3; --z-warn:#F8D38A; --z-crit:#F0A49D;
+  --font-body:"IBM Plex Sans","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F141B; --panel:#161D26; --panel-2:#1C2430; --ink:#E4E9EF; --ink-2:#C2CAD4; --ink-3:#9AA6B4;
+    --line:#2A3441; --line-2:#36414F; --grid:#1C2430;
+    --accent:#7B97FF; --accent-ink:#A3B6FF; --accent-soft:#1D2744; --on-accent:#0B1020;
+    --body:#5C6775;
+    --ok-ink:#5FD18F; --warn-ink:#FFC57A; --crit-ink:#FF9CA0;
+    --ok-bg:#132A1E; --warn-bg:#3A2A12; --crit-bg:#3D1719;
+    --z-ok:#2C6B48; --z-warn:#80601F; --z-crit:#7F2E2A;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F141B; --panel:#161D26; --panel-2:#1C2430; --ink:#E4E9EF; --ink-2:#C2CAD4; --ink-3:#9AA6B4;
+  --line:#2A3441; --line-2:#36414F; --grid:#1C2430;
+  --accent:#7B97FF; --accent-ink:#A3B6FF; --accent-soft:#1D2744; --on-accent:#0B1020;
+  --body:#5C6775;
+  --ok-ink:#5FD18F; --warn-ink:#FFC57A; --crit-ink:#FF9CA0;
+  --ok-bg:#132A1E; --warn-bg:#3A2A12; --crit-bg:#3D1719;
+  --z-ok:#2C6B48; --z-warn:#80601F; --z-crit:#7F2E2A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-body);font-variant-numeric:tabular-nums}
+.app{max-width:1380px;margin:0 auto;padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.top > div{min-width:0}
+.home{display:inline-block;margin-bottom:14px;font-size:.875rem;color:var(--ink-3);text-decoration:none}
+.home:hover{color:var(--accent);text-decoration:underline}
+h1{font-weight:600;font-size:1.75rem;letter-spacing:-.015em;line-height:1.2;margin:0;text-wrap:balance}
+.howto{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--ink-3);font-size:14px}
+.howto li{display:flex;align-items:center;gap:7px}
+.howto b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--panel);font:600 11px var(--font-mono);flex:none}
+.btn{font:500 14px var(--font-body);border:1px solid var(--line-2);background:var(--panel);color:var(--ink);padding:0 14px;height:36px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--accent)}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:var(--ink);color:var(--panel);border-color:var(--ink);height:40px}
+.btn.primary:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(280px,330px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:940px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- левая колонка ---------- */
+.rail{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-width:0}
+.group{padding:16px;display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);min-width:0}
+.group:first-child{border-top:0}
+.eyebrow{font:600 11px/1.2 var(--font-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);margin:0}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lbl{font-size:13px;color:var(--ink-2);font-weight:500}
+.hint{font-size:12.5px;color:var(--ink-3);margin:0;line-height:1.4}
+select,input[type=text]{font:500 15px var(--font-mono);color:var(--ink);background:var(--panel-2);border:1px solid var(--line-2);border-radius:6px;height:40px;padding:0 10px;width:100%;min-width:0;font-variant-numeric:tabular-nums}
+select{font-family:var(--font-body);cursor:pointer}
+input[aria-invalid="true"]{border-color:var(--crit)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--panel-2);border:1px solid var(--line-2);border-radius:8px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;color:var(--ink-2);font:500 13px/1.25 var(--font-body);padding:8px 6px;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;text-align:center}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(10,20,40,.14),inset 0 0 0 1px var(--line-2)}
+.seg button svg{width:22px;height:16px;flex:none}
+.seg.big button{flex-direction:column;padding:10px 6px 8px;gap:4px;font-size:14px}
+.seg.big button svg{width:40px;height:24px}
+.seg.big small{font-size:11.5px;color:var(--ink-3);font-weight:400}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.unit{position:relative;min-width:0}
+.unit input{padding-right:40px}
+.unit span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:500 12px var(--font-mono);color:var(--ink-3);pointer-events:none}
+.step{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:4px}
+.step > button{border:1px solid var(--line-2);background:var(--panel-2);color:var(--ink-2);border-radius:6px;font:500 17px/1 var(--font-mono);cursor:pointer}
+.step > button:hover{color:var(--ink);border-color:var(--ink-3)}
+.spec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:13px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0}
+.spec dt{color:var(--ink-3)}
+.spec dd{margin:0;font-family:var(--font-mono);color:var(--ink-2)}
+.spec dd.on{color:var(--ink);font-weight:600}
+.custom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+details.more summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"+";font:500 16px var(--font-mono);color:var(--ink-3)}
+details.more[open] summary::after{content:"−"}
+details.more[open] summary{margin-bottom:12px}
+details.more > div{display:flex;flex-direction:column;gap:12px}
+
+/* ---------- результат ---------- */
+.board{display:flex;flex-direction:column;gap:16px;min-width:0}
+.verdict{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.vhead{display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
+.verdict[data-s="ok"] .vhead{background:var(--ok-bg)}
+.verdict[data-s="warn"] .vhead{background:var(--warn-bg)}
+.verdict[data-s="crit"] .vhead{background:var(--crit-bg)}
+.vtitle{font-weight:600;font-size:16px;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:7px;font:600 12px/1 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;padding:8px 11px 8px 9px;border-radius:999px;white-space:nowrap}
+.badge svg{width:15px;height:15px}
+.badge[data-s="ok"]{background:var(--ok);color:#fff}
+.badge[data-s="warn"]{background:var(--warn);color:#2a1d00}
+.badge[data-s="crit"]{background:var(--crit);color:#fff}
+.checks{list-style:none;margin:0;padding:4px 16px 12px;display:flex;flex-direction:column}
+.chk{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.chk:first-child{border-top:0}
+.ico{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;margin-top:1px}
+.ico svg{width:13px;height:13px}
+.chk[data-s="ok"] .ico{background:var(--ok)}
+.chk[data-s="warn"] .ico{background:var(--warn);color:#2a1d00}
+.chk[data-s="crit"] .ico{background:var(--crit)}
+.chk[data-s="info"] .ico{background:var(--accent);color:var(--on-accent)}
+.chk b{font-weight:600}
+.chk .t{color:var(--ink-2)}
+.chk[data-s="ok"] .t{color:var(--ink-3)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font:500 13px var(--font-mono);border:1px solid var(--line-2);background:var(--panel-2);color:var(--accent-ink);padding:5px 11px;border-radius:999px;cursor:pointer}
+.chip:hover{border-color:var(--accent);background:var(--accent-soft)}
+.chip .x{color:var(--crit-ink)}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:0;padding:16px;min-width:0}
+.bendcard{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"top v3d" "ctl ctl" "tiles tiles";gap:16px 20px}
+@media (max-width:1180px){.bendcard{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "ctl" "tiles" "v3d"}}
+.a-top{grid-area:top;min-width:0;display:flex;flex-direction:column;gap:8px}
+.a-3d{grid-area:v3d;min-width:0;display:flex;flex-direction:column;gap:8px}
+.a-ctl{grid-area:ctl;min-width:0}
+.a-tiles{grid-area:tiles;min-width:0}
+.cap{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cap h3{margin:0;font:600 15px var(--font-body)}
+.cap span{font-size:12.5px;color:var(--ink-3)}
+.cap .btn{height:30px;font-size:12.5px;padding:0 10px}
+svg.draw{display:block;width:100%;border-radius:8px;background:var(--panel-2)}
+canvas{display:block;width:100%;cursor:grab;touch-action:pan-y;border-radius:8px}
+canvas.drag{cursor:grabbing}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink-2)}
+.legend i{display:inline-block;width:20px;height:0;vertical-align:middle;margin-right:6px;border-top:3px solid var(--accent)}
+.legend i.body{border-top:5px solid var(--body)}
+.legend i.ghost{border-top:2px dashed var(--crit)}
+.legend i.gap{border-top:4px dashed var(--crit)}
+.dims{font:500 12.5px var(--font-mono);color:var(--ink-2)}
+
+/* ползунок */
+.ctl{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 16px 6px}
+.ctlhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ctlhead .lbl{font-size:14px;font-weight:600;color:var(--ink)}
+.ctlval{font:600 15px var(--font-mono);color:var(--ink)}
+.slider{position:relative;padding:26px 0 30px}
+.slider input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:28px;margin:0;background:transparent;cursor:pointer}
+.slider input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--track,var(--line))}
+.slider input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:var(--track,var(--line))}
+.slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;border-radius:50%;background:var(--panel);border:4px solid var(--accent);margin-top:-8px;box-shadow:0 2px 6px rgba(10,20,40,.3)}
+.slider input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--panel);border:4px solid var(--accent);box-shadow:0 2px 6px rgba(10,20,40,.3)}
+.slider input[type=range]:focus-visible{outline:none}
+.slider input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--accent-soft),0 2px 6px rgba(10,20,40,.3)}
+.ticks{position:absolute;left:0;right:0;bottom:4px;height:20px;font:500 11.5px var(--font-mono);color:var(--ink-3)}
+.ticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.ticks span.first{transform:none}
+.ticks span.last{transform:translateX(-100%)}
+.ticks span::before{content:"";position:absolute;left:50%;top:-9px;height:5px;border-left:1px solid var(--line-2)}
+.ticks span.first::before{left:13px}
+.ticks span.last::before{left:auto;right:13px}
+.limit{position:absolute;top:2px;transform:translateX(-50%);font:600 11.5px var(--font-mono);color:var(--crit-ink);white-space:nowrap}
+.limit::after{content:"";position:absolute;left:50%;top:17px;height:12px;border-left:2px solid var(--crit)}
+.limit.edge-l{transform:translateX(-12px)}
+.limit.edge-l::after{left:12px}
+.limit.edge-r{transform:translateX(calc(-100% + 12px))}
+.limit.edge-r::after{left:auto;right:12px}
+
+/* параметры */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0;transition:border-color .15s,background-color .15s}
+.tile.on{border-color:var(--accent);background:var(--accent-soft)}
+.th{display:flex;align-items:center;gap:10px}
+.th svg{width:48px;height:32px;flex:none;color:var(--ink-3)}
+.th svg .hi{stroke:var(--accent)}
+.th svg .hif{fill:var(--accent)}
+.tt{font-weight:600;font-size:14.5px;line-height:1.25}
+.tn{margin:0;font-size:12.5px;color:var(--ink-3);line-height:1.4}
+.tx{margin:0;font:500 12.5px var(--font-mono);color:var(--ink-2)}
+.tx:empty{display:none}
+.tx.bad{color:var(--crit-ink)}
+.err{margin:0;font-size:12.5px;color:var(--crit-ink)}
+
+/* svg чертёж */
+.g-grid{fill:var(--line)}
+.g-ghost{fill:none;stroke:var(--crit);stroke-width:1.5;stroke-dasharray:6 5;opacity:.8}
+.g-body{fill:none;stroke:var(--body);stroke-width:7;stroke-linecap:butt}
+.g-led{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+.g-seam{stroke:var(--panel-2);stroke-width:2}
+.g-gap{fill:none;stroke:var(--crit);stroke-width:6;stroke-dasharray:5 4}
+.g-arrow{fill:var(--accent)}
+.g-lblbg{fill:var(--panel);opacity:.94}
+.g-lbl{fill:var(--ink);font:500 12px var(--font-mono)}
+.g-lbl2{fill:var(--ink-3);font:400 11px var(--font-body)}
+.g-crit-bg{fill:var(--crit)}
+.g-crit-t{fill:#fff;font:600 12px var(--font-mono)}
+.g-msg{fill:var(--ink-3);font:400 13px var(--font-body)}
+.dim path,.dim line{fill:none;stroke:var(--ink-3);stroke-width:1;stroke-dasharray:4 4}
+.dim .solid{stroke-dasharray:none}
+.dim .ctr{stroke:var(--ink-2);stroke-width:1.2;stroke-dasharray:none}
+svg[data-hl] .dim{opacity:.28}
+svg[data-hl] .dim.on{opacity:1}
+.dim.on path,.dim.on line{stroke:var(--accent);stroke-width:2.2;stroke-dasharray:none}
+.dim.on .g-lblbg{fill:var(--accent);opacity:1}
+.dim.on .g-lbl{fill:var(--on-accent)}
+.g-led.on{stroke-width:6}
+.seams.on line{stroke:var(--accent);stroke-width:3}
+.g-scale path{fill:none;stroke:var(--ink-3);stroke-width:1}
+
+/* таблица */
+details.ref summary{cursor:pointer;font:600 15px var(--font-body);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+details.ref summary span{font-weight:400;color:var(--ink-3);font-size:12.5px}
+.tbl-wrap{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:640px}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font:500 11.5px var(--font-body);color:var(--ink-3);vertical-align:bottom;white-space:normal}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td{font-family:var(--font-mono);color:var(--ink-2)}
+td:first-child{font-family:var(--font-body)}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--panel-2)}
+tr.sel td,tr.sel:hover td{background:var(--accent-soft);color:var(--ink)}
+tr.sel td.hot{font-weight:600;color:var(--accent-ink)}
+.foot{font-size:12.5px;color:var(--ink-3);margin:10px 0 0;max-width:80ch}
+.tblh{margin:16px 0 0;font:600 13px var(--font-body);color:var(--ink-2)}
+table.cabs{min-width:620px}
+table.cabs td:nth-child(2){font-family:var(--font-body)}
+table.cabs th:nth-child(2),table.cabs td:nth-child(2){text-align:left}
+.mini{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:10px;background:var(--panel);border:1px solid var(--line-2);box-shadow:0 8px 28px rgba(10,20,40,.22);color:var(--ink);font:500 14px var(--font-body);z-index:15;cursor:pointer;text-align:left}
+.mini .badge{padding:6px 9px 6px 7px;font-size:11px}
+.mini .t{flex:1;min-width:0;font-family:var(--font-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .go{color:var(--ink-3)}
+@media (min-width:941px){.mini{display:none!important}}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:8px;font-size:14px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+#copyFallback{width:100%;min-height:120px;font:13px/1.5 var(--font-mono);background:var(--panel);color:var(--ink);border:1px solid var(--line-2);border-radius:8px;padding:10px}
+@media (prefers-reduced-motion:reduce){.tile{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <a class="home" href="../index.html">← Все инструменты</a>
+      <h1>Изгиб модулей и кабинетов</h1>
+      <ol class="howto">
+        <li><b>1</b>Модуль и форма: дуга или колонна</li>
+        <li><b>2</b>Размер экрана</li>
+        <li><b>3</b>Ползунок под чертежом или любое значение ниже — остальное пересчитается</li>
+      </ol>
+    </div>
+    <button class="btn primary" id="copyBtn" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>Скопировать расчёт</button>
+  </header>
+  <textarea id="copyFallback" readonly hidden aria-label="Текст расчёта"></textarea>
+
+  <div class="layout">
+    <aside class="rail" aria-label="Параметры экрана">
+      <section class="group">
+        <h2 class="eyebrow">1 · Модуль или кабинет</h2>
+        <div class="field">
+          <label class="lbl" for="preset">Что ставим</label>
+          <select id="preset">
+            <optgroup label="Мягкие модули 320×160 · помещение">
+              <option value="in12">P1.2 · помещение</option>
+              <option value="in15">P1.5 · помещение</option>
+              <option value="in18">P1.8 · помещение</option>
+              <option value="in20">P2 · помещение</option>
+              <option value="in25">P2.5 · помещение</option>
+              <option value="in30">P3 · помещение</option>
+            </optgroup>
+            <optgroup label="Мягкие модули 320×160 · улица">
+              <option value="out25">P2.5 · улица</option>
+              <option value="out30">P3 · улица</option>
+              <option value="out40">P4 · улица</option>
+            </optgroup>
+            <optgroup label="Кабинеты 500×500">
+              <option value="cab10">Жёсткий кабинет · замки до 10°</option>
+              <option value="cab15">Жёсткий кабинет · замки до 15°</option>
+              <option value="cabflex">Гибкий кабинет · полотно до 22°</option>
+            </optgroup>
+            <optgroup label="Другое">
+              <option value="custom">Свой мягкий модуль…</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="custom" id="customBox" hidden>
+          <div class="field"><label class="lbl" for="cw">Длина, мм</label><input type="text" inputmode="decimal" id="cw"></div>
+          <div class="field"><label class="lbl" for="ch">Высота, мм</label><input type="text" inputmode="decimal" id="ch"></div>
+          <div class="field"><label class="lbl" for="crIn">R мин вогнутый</label><input type="text" inputmode="decimal" id="crIn"></div>
+          <div class="field"><label class="lbl" for="crOut">R мин выпуклый</label><input type="text" inputmode="decimal" id="crOut"></div>
+        </div>
+        <dl class="spec" id="spec"></dl>
+        <div class="field" id="orientField">
+          <span class="lbl" id="orientLbl">Какая сторона модуля идёт по кругу</span>
+          <div class="seg" id="orientSeg" role="group" aria-labelledby="orientLbl">
+            <button type="button" data-v="long">320 мм</button>
+            <button type="button" data-v="short">160 мм</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2 class="eyebrow">Форма экрана</h2>
+        <div class="seg big" id="shapeSeg" role="group" aria-label="Форма экрана">
+          <button type="button" data-v="arc"><svg viewBox="0 0 40 24" fill="none"><path d="M4 20 Q20 0 36 20" stroke="currentColor" stroke-width="5" opacity=".35"/><path d="M6 21.5 Q20 3.5 34 21.5" stroke="var(--accent)" stroke-width="2"/></svg>Дуга<small>часть круга</small></button>
+          <button type="button" data-v="ring"><svg viewBox="0 0 40 24" fill="none"><circle cx="20" cy="12" r="9" stroke="currentColor" stroke-width="5" opacity=".35"/><circle cx="20" cy="12" r="11.5" stroke="var(--accent)" stroke-width="2"/></svg>Колонна<small>замкнутый круг</small></button>
+        </div>
+        <div class="field">
+          <span class="lbl" id="dirLbl">Куда смотрят светодиоды</span>
+          <div class="seg" id="dirSeg" role="group" aria-labelledby="dirLbl">
+            <button type="button" data-v="concave"><svg viewBox="0 0 22 16" fill="none"><path d="M2 14 Q11 0 20 14" stroke="currentColor" stroke-width="3" opacity=".35"/><path d="M4 14.5 Q11 3.5 18 14.5" stroke="var(--accent)" stroke-width="2"/></svg><span>Внутрь</span></button>
+            <button type="button" data-v="convex"><svg viewBox="0 0 22 16" fill="none"><path d="M2 2 Q11 16 20 2" stroke="currentColor" stroke-width="3" opacity=".35"/><path d="M2 5 Q11 18 20 5" stroke="var(--accent)" stroke-width="2"/></svg><span>Наружу</span></button>
+          </div>
+          <p class="hint" id="dirHint"></p>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2 class="eyebrow">2 · Размер экрана</h2>
+        <div class="field" id="wField">
+          <span class="lbl">Ширина по дуге</span>
+          <div class="pair">
+            <div class="step"><button type="button" data-act="w-" aria-label="Минус модуль по ширине">−</button><div class="unit"><input type="text" inputmode="decimal" id="wMod" aria-label="Ширина в модулях"><span>мод</span></div><button type="button" data-act="w+" aria-label="Плюс модуль по ширине">+</button></div>
+            <div class="unit"><input type="text" inputmode="decimal" id="wMm" aria-label="Ширина в миллиметрах"><span>мм</span></div>
+          </div>
+          <p class="hint">Длина экрана вдоль изгиба — как если бы его развернули в плоскость.</p>
+        </div>
+        <p class="hint" id="ringSizeHint">Размер колонны — диаметр, длина по кругу или число модулей — задаётся под чертежом.</p>
+        <div class="field">
+          <span class="lbl">Высота</span>
+          <div class="pair">
+            <div class="step"><button type="button" data-act="h-" aria-label="Минус модуль по высоте">−</button><div class="unit"><input type="text" inputmode="decimal" id="hMod" aria-label="Высота в модулях"><span>мод</span></div><button type="button" data-act="h+" aria-label="Плюс модуль по высоте">+</button></div>
+            <div class="unit"><input type="text" inputmode="decimal" id="hMm" aria-label="Высота в миллиметрах"><span>мм</span></div>
+          </div>
+        </div>
+        <div class="field" id="refField">
+          <span class="lbl" id="refLbl">Диаметр колонны считаем</span>
+          <div class="seg" id="refSeg" role="group" aria-labelledby="refLbl">
+            <button type="button" data-v="screen">по экрану</button>
+            <button type="button" data-v="core">по колонне</button>
+          </div>
+          <p class="hint" id="refHint"></p>
+        </div>
+      </section>
+
+      <details class="group more" id="more">
+        <summary class="eyebrow">Дополнительно</summary>
+        <div>
+          <div class="field">
+            <label class="lbl" for="thick">Толщина модуля или кабинета с креплением, мм</label>
+            <div class="unit"><input type="text" inputmode="decimal" id="thick"><span>мм</span></div>
+            <p class="hint">Нужна, чтобы считать диаметр «по колонне» и радиус каркаса. 0 — не учитывать.</p>
+          </div>
+          <div class="field">
+            <label class="lbl" for="margin">Запас до предела, %</label>
+            <div class="unit"><input type="text" inputmode="decimal" id="margin"><span>%</span></div>
+            <p class="hint">Ближе этого к минимальному радиусу — жёлтое предупреждение.</p>
+          </div>
+        </div>
+      </details>
+    </aside>
+
+    <section class="board">
+      <div class="verdict" id="verdict" aria-live="polite"></div>
+
+      <div class="card bendcard">
+        <figure class="a-top" style="margin:0">
+          <div class="cap"><h3>Вид сверху</h3><span>в масштабе, зритель снизу</span></div>
+          <svg class="draw" id="top" role="img" aria-label="Вид сверху на экран"></svg>
+          <div class="legend">
+            <span><i></i>светодиоды</span>
+            <span><i class="body"></i>модули</span>
+            <span id="ghostLegend"><i class="ghost"></i><span id="ghostTxt">самый крутой допустимый изгиб</span></span>
+            <span id="gapLegend" hidden><i class="gap"></i><span id="gapTxt">щель</span></span>
+          </div>
+        </figure>
+        <figure class="a-3d" style="margin:0">
+          <div class="cap"><h3>Объём</h3><button class="btn" type="button" id="reset3d">Сбросить вид</button></div>
+          <canvas id="v3d" role="img" aria-label="Объёмный вид экрана, можно поворачивать"></canvas>
+          <div class="cap"><span class="dims" id="dims3d"></span><span>потяните, чтобы повернуть</span></div>
+        </figure>
+        <div class="a-ctl ctl">
+          <div class="ctlhead"><span class="lbl" id="slLbl">3 · Изгиб экрана</span><span class="ctlval" id="slVal"></span></div>
+          <div class="slider" id="slider">
+            <div class="limit" id="slLimit" hidden></div>
+            <input type="range" id="range" aria-labelledby="slLbl">
+            <div class="ticks" id="slTicks"></div>
+          </div>
+        </div>
+        <div class="a-tiles tiles" id="tiles"></div>
+      </div>
+
+      <details class="card ref" id="refTable">
+        <summary>Таблица производителя <span>нажмите на строку, чтобы выбрать</span></summary>
+        <h4 class="tblh">Мягкие модули серии R</h4>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>Исполнение</th><th>Шаг</th><th>Модуль</th>
+              <th>Внутрь: угол на модуль</th><th>R мин, мм</th><th>Модулей на круг</th>
+              <th>Наружу: угол на модуль</th><th>R мин, мм</th><th>Модулей на круг</th>
+            </tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <p class="foot">«Внутрь» — внутренняя дуга (вогнутый экран), «наружу» — внешняя дуга (выпуклый, колонна). Радиусы в таблице посчитаны по длинной стороне 320 мм: R = 320 / угол в радианах. Для уличных P2.5–P4 в таблице 509,5 мм, по формуле выходит 509,3 мм — программа берёт значения таблицы и допускает расхождение 0,1 %.</p>
+        <h4 class="tblh">Кабинеты 500×500</h4>
+        <div class="tbl-wrap">
+          <table class="cabs">
+            <thead><tr><th>Кабинет</th><th>Как гнётся</th><th>Предел</th><th>Самый крутой радиус</th><th>Самая узкая колонна</th></tr></thead>
+            <tbody id="tbodyCab"></tbody>
+          </table>
+        </div>
+        <p class="foot">Жёсткие кабинеты сами не гнутся: экран из них — многоугольник, угол задают замки между кабинетами, в обе стороны, шагом 2,5°. Колонна замыкается, только если 360° делится на угол в замках без остатка, поэтому круглые колонны из них бывают лишь нескольких размеров. Радиус жёстких кабинетов указан по стыкам (углам). Гибкий кабинет гнётся сам, как мягкий модуль: 22° на 500 мм.</p>
+      </details>
+    </section>
+  </div>
+</div>
+<button type="button" class="mini" id="mini" hidden aria-label="Перейти к результату"></button>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+const PI = Math.PI, TAU = 2*Math.PI, TOL = 0.001, JOINT_TOL = 2;
+
+/* ---------- мягкие модули: таблица производителя ---------- */
+const MODS = [
+  {id:'in12', env:'in',  pitch:'1.2', w:320,h:160, rIn:611.15, aIn:30,  nIn:12, rOut:611.15, aOut:30, nOut:12},
+  {id:'in15', env:'in',  pitch:'1.5', w:320,h:160, rIn:152.79, aIn:120, nIn:3,  rOut:203.72, aOut:90, nOut:4},
+  {id:'in18', env:'in',  pitch:'1.8', w:320,h:160, rIn:152.79, aIn:120, nIn:3,  rOut:203.72, aOut:90, nOut:4},
+  {id:'in20', env:'in',  pitch:'2',   w:320,h:160, rIn:152.79, aIn:120, nIn:3,  rOut:203.72, aOut:90, nOut:4},
+  {id:'in25', env:'in',  pitch:'2.5', w:320,h:160, rIn:152.79, aIn:120, nIn:3,  rOut:203.72, aOut:90, nOut:4},
+  {id:'in30', env:'in',  pitch:'3',   w:320,h:160, rIn:152.79, aIn:120, nIn:3,  rOut:203.72, aOut:90, nOut:4},
+  {id:'out25',env:'out', pitch:'2.5', w:320,h:160, rIn:509.5,  aIn:36,  nIn:10, rOut:509.5,  aOut:36, nOut:10},
+  {id:'out30',env:'out', pitch:'3',   w:320,h:160, rIn:509.5,  aIn:36,  nIn:10, rOut:509.5,  aOut:36, nOut:10},
+  {id:'out40',env:'out', pitch:'4',   w:320,h:160, rIn:509.5,  aIn:36,  nIn:10, rOut:509.5,  aOut:36, nOut:10},
+].map(m=>Object.assign({kind:'soft', cab:false}, m));
+const ENV = {in:'помещение', out:'улица'};
+/* ---------- кабинеты 500×500 ---------- */
+const FLEX_R = 500/(22*Math.PI/180);
+const CABS = [
+  {id:'cab10',   kind:'rigid', cab:true, w:500, h:500, aMax:10, step:2.5, short:'жёсткий кабинет, замки до 10°'},
+  {id:'cab15',   kind:'rigid', cab:true, w:500, h:500, aMax:15, step:2.5, short:'жёсткий кабинет, замки до 15°'},
+  {id:'cabflex', kind:'soft',  cab:true, w:500, h:500, rIn:FLEX_R, rOut:FLEX_R, aDeg:22, short:'гибкий кабинет, до 22°'},
+];
+
+const DEF = {
+  preset:'in25', custom:{w:320,h:160,rIn:300,rOut:400}, orient:'long',
+  shape:'arc', dirArc:'concave', dirRing:'convex',
+  width:5120, height:960, angle:90, alpha:5, ringR:12*320/(2*Math.PI), ringAlpha:15, ringTarget:null,
+  ringRef:'screen', thick:0, margin:20
+};
+const KEY = 'led-bend-calc.v3';
+let state = JSON.parse(JSON.stringify(DEF));
+try {
+  const sv = JSON.parse(localStorage.getItem(KEY)||'null') || JSON.parse(localStorage.getItem('led-bend-calc.v2')||'null');
+  if (sv && typeof sv==='object') { Object.keys(DEF).forEach(k=>{ if (k in sv) state[k] = sv[k]; }); state.custom = Object.assign({}, DEF.custom, sv.custom||{}); }
+} catch(e){}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+
+/* ---------- числа и слова ---------- */
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const fin = (v,d) => Number.isFinite(v) ? v : d;
+function nf(v, d){ if (!Number.isFinite(v)) return '∞'; if (d===undefined) d = Math.abs(v) < 100 ? 1 : 0; return v.toLocaleString('ru-RU',{maximumFractionDigits:d,minimumFractionDigits:0}); }
+const mm = (v,d) => nf(v,d)+' мм';
+const deg = (v,d=1) => nf(v,d)+'°';
+function inStr(v, d=1){ if (!Number.isFinite(v)) return ''; const p = Math.pow(10,d); return String(Math.round(v*p)/p).replace('.',','); }
+function parse(str){ if (str==null) return NaN; const t = String(str).replace(/\s| /g,'').replace(',','.'); if (t==='') return NaN; return Number(t); }
+function plural(n, f){ if (Math.abs(n-Math.round(n))>1e-9) return f[1]; n = Math.abs(Math.round(n))%100; const n1 = n%10; if (n>10&&n<20) return f[2]; if (n1>1&&n1<5) return f[1]; if (n1===1) return f[0]; return f[2]; }
+const MODW = ['модуль','модуля','модулей'], CABW = ['кабинет','кабинета','кабинетов'];
+let UW = MODW, US = 'мод.';
+const nMod = n => nf(n, Math.abs(n-Math.round(n))<1e-6?0:2)+' '+plural(n,UW);
+const round1 = v => Math.round(v*10)/10;
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ---------- геометрия ---------- */
+const XSTAR = (()=>{ let lo=2, hi=3; for (let i=0;i<80;i++){ const m=(lo+hi)/2; (m*Math.sin(m) - (1-Math.cos(m)) > 0) ? lo=m : hi=m; } return (lo+hi)/2; })();
+const KMAX = (1-Math.cos(XSTAR))/(2*XSTAR);
+function sincInv(k){ let lo=1e-12, hi=PI; for (let i=0;i<90;i++){ const m=(lo+hi)/2; (Math.sin(m)/m > k) ? lo=m : hi=m; } return (lo+hi)/2; }
+function sagInv(k){ let lo=1e-12, hi=XSTAR; for (let i=0;i<90;i++){ const m=(lo+hi)/2; ((1-Math.cos(m))/(2*m) < k) ? lo=m : hi=m; } return (lo+hi)/2; }
+
+function elemOf(s){
+  if (s.preset==='custom') { const c = s.custom; return {id:'custom', kind:'soft', cab:false, env:null, pitch:null, w:c.w, h:c.h, rIn:c.rIn, rOut:c.rOut}; }
+  return CABS.find(c=>c.id===s.preset) || MODS.find(m=>m.id===s.preset) || MODS[4];
+}
+function elemName(e){ if (e.cab) return e.short; return e.id==='custom' ? 'свой модуль' : 'P'+e.pitch.replace('.',',')+' ('+ENV[e.env]+')'; }
+function statusOfR(R, Rmin, Rsafe){ if (!Number.isFinite(R)) return 'ok'; if (R < Rmin*(1-TOL)) return 'crit'; if (R < Rmin*(1+TOL) || R < Rsafe*(1-TOL)) return 'warn'; return 'ok'; }
+const DIR_TXT = {concave:'светодиоды внутрь', convex:'светодиоды наружу'};
+const RANK = {ok:0, info:0, warn:1, crit:2};
+
+/* жёсткие кабинеты: цепочка плоских кабинетов, повёрнутых в замках на угол a */
+function lensFor(L, lenA){ const n = Math.floor(L/lenA + 1e-9), rem = L - n*lenA, out = Array(n).fill(lenA); if (rem > 0.5) out.push(rem); return out; }
+function profileRigid(lenA, lens, a){
+  const pts = [], seam = [], part = [];
+  if (a <= 0) { const L = lens.reduce((x,y)=>x+y,0); let u = 0; pts.push([-L/2,0]); seam.push(true); lens.forEach(l=>{ u += l; pts.push([u-L/2,0]); seam.push(true); part.push(l < lenA-0.5); }); return {pts, seam, part}; }
+  const Rc = lenA/(2*Math.sin(a/2));
+  const angs = lens.map(l=> l >= lenA-0.5 ? a : 2*Math.asin(Math.min(1, l/(2*Rc))));
+  const Th = angs.reduce((x,y)=>x+y,0); let phi = -Th/2;
+  pts.push([Rc*Math.sin(phi), Rc*Math.cos(phi)]); seam.push(true);
+  angs.forEach((da,i)=>{ phi += da; pts.push([Rc*Math.sin(phi), Rc*Math.cos(phi)]); seam.push(true); part.push(lens[i] < lenA-0.5); });
+  return {pts, seam, part, Rc, Th};
+}
+function profileSoft(lenA, R, L){
+  const pts = [], seam = [], part = [], flat = !Number.isFinite(R);
+  const edges = []; for (let k=0; k*lenA < L-0.5; k++) edges.push(k*lenA); edges.push(L);
+  const push = (u, isSeam) => { if (flat) pts.push([u-L/2, 0]); else { const phi = (u-L/2)/R; pts.push([R*Math.sin(phi), R*Math.cos(phi)]); } seam.push(isSeam); };
+  push(0, true);
+  for (let i=0;i<edges.length-1;i++){
+    const u0 = edges[i], u1 = edges[i+1], partial = (u1-u0) < lenA-0.5;
+    const sub = flat ? 1 : clamp(Math.ceil(((u1-u0)/R)*180/PI/3), 1, 24);
+    for (let j=1;j<=sub;j++){ push(u0+(u1-u0)*j/sub, j===sub); part.push(partial); }
+  }
+  return {pts, seam, part};
+}
+function chordDepth(pts){
+  const a = pts[0], b = pts[pts.length-1], dx = b[0]-a[0], dy = b[1]-a[1], ch = Math.hypot(dx,dy);
+  let d = 0;
+  if (ch < 1e-6) pts.forEach(p=>{ d = Math.max(d, Math.hypot(p[0]-a[0], p[1]-a[1])); });
+  else pts.forEach(p=>{ d = Math.max(d, Math.abs((p[0]-a[0])*dy - (p[1]-a[1])*dx)/ch); });
+  return {chord:ch, depth:d};
+}
+function rigidArcGeom(L, lenA, aDeg){ const pf = profileRigid(lenA, lensFor(L, lenA), aDeg*PI/180); const cd = chordDepth(pf.pts); return {theta: pf.Th || 0, chord: cd.chord, depth: cd.depth, R: pf.Rc || Infinity}; }
+const rigidR = (lenA, aDeg) => lenA/(2*Math.sin(aDeg*PI/360));
+/* варианты замкнутой колонны из жёстких кабинетов */
+function closeOpts(r){
+  const out = [];
+  for (let a = r.step; a <= r.aMax + 1e-9; a += r.step) {
+    const N = 360/a; if (Math.abs(N-Math.round(N)) > 1e-6) continue;
+    const R = rigidR(r.lenA, a), Rf = R*Math.cos(a*PI/360);
+    out.push({a, N:Math.round(N), R, Rf, D: rigidDref(r, R, Rf)});
+  }
+  return out.sort((x,y)=>x.D-y.D);
+}
+function rigidDref(r, R, Rf){ return r.s.ringRef==='screen' ? 2*R : (r.dir==='convex' ? 2*(Rf - r.t) : 2*(Rf + r.t)); }
+/* диаметр «как задан» (по экрану или по колонне) ↔ радиус экрана — для гнущихся */
+function dRefFromR(R, s, dir, t){ return s.ringRef==='screen' ? 2*R : (dir==='convex' ? 2*(R-t) : 2*(R+t)); }
+function rFromDRef(D, s, dir, t){ return s.ringRef==='screen' ? D/2 : (dir==='convex' ? D/2 + t : D/2 - t); }
+
+function compute(s){
+  const e = elemOf(s);
+  UW = e.cab ? CABW : MODW; US = e.cab ? 'каб.' : 'мод.';
+  const square = Math.abs(e.w - e.h) < 0.5;
+  const orient = square ? 'long' : s.orient;
+  const lenA = orient==='short' ? Math.min(e.w,e.h) : Math.max(e.w,e.h);
+  const lenH = orient==='short' ? Math.max(e.w,e.h) : Math.min(e.w,e.h);
+  const ring = s.shape==='ring', dir = ring ? s.dirRing : s.dirArc;
+  const margin = clamp(fin(s.margin,0), 0, 500)/100;
+  const t = Math.max(0, fin(s.thick,0));
+  const r = {s, e, lenA, lenH, ring, dir, square, rigid: e.kind==='rigid', margin, t, checks:[], error:null};
+  if (!(e.w>0 && e.h>0)) { r.error = 'Укажите длину и высоту модуля.'; return finish(r); }
+  if (r.rigid) return computeRigid(r);
+  const Rmin = dir==='concave' ? e.rIn : e.rOut;
+  r.Rmin = Rmin; r.Rsafe = Rmin*(1+margin);
+  if (!(Rmin>0)) { r.error = 'Укажите минимальный радиус модуля.'; return finish(r); }
+  if (ring) {
+    const R = s.ringR;
+    if (!(R>0)) { r.error = 'Укажите размер колонны.'; return finish(r); }
+    r.R = R; r.L = TAU*R; r.theta = TAU; r.flat = false;
+    r.Dref = dRefFromR(R, s, dir, t);
+  } else {
+    const L = s.width;
+    if (!(L>0)) { r.error = 'Укажите ширину экрана больше нуля.'; return finish(r); }
+    const a = clamp(fin(s.angle,0), 0, 360);
+    r.L = L; r.theta = a*PI/180; r.flat = a <= 0; r.R = r.flat ? Infinity : L/r.theta;
+  }
+  r.chord = r.flat ? r.L : 2*r.R*Math.sin(r.theta/2);
+  r.depth = r.flat ? 0 : r.R*(1-Math.cos(r.theta/2));
+  r.nW = r.L/lenA; r.nH = s.height/lenH;
+  r.degPerMod = r.flat ? 0 : lenA/r.R*180/PI;
+  r.degMax = lenA/Rmin*180/PI;
+  r.frameR = (t>0 && !r.flat) ? (dir==='convex' ? r.R - t : r.R + t) : null;
+  r.bend = statusOfR(r.R, Rmin, r.Rsafe);
+  r.atLimit = !r.flat && r.R >= Rmin*(1-TOL) && r.R < Rmin*(1+TOL);
+  r.ratio = r.flat ? Infinity : r.R/Rmin;
+  if (ring) {
+    const k = Math.round(r.nW), diff = (r.nW-k)*lenA;
+    r.closes = k>=1 && Math.abs(diff) <= JOINT_TOL;
+    if (r.closes) { r.nUse = k; r.gap = 0; }
+    else { r.nUse = Math.floor(r.nW); r.gap = r.L - r.nUse*lenA; r.lack = (r.nUse+1)*lenA - r.L; }
+  }
+  buildChecks(r);
+  return finish(r);
+}
+function snapA(r, a){ return clamp(Math.round(a/r.step)*r.step, 0, r.aMax); }
+function computeRigid(r){
+  const e = r.e, s = r.s, lenA = r.lenA;
+  r.aMax = e.aMax; r.step = e.step; r.bend = 'ok';
+  if (r.ring) {
+    let a = snapA(r, fin(s.ringAlpha, e.aMax)); if (a < r.step) a = r.step;
+    const ar = a*PI/180, Nx = 360/a, k = Math.round(Nx);
+    r.alpha = a; r.closes = Math.abs(Nx-k) < 1e-6;
+    r.nUse = r.closes ? k : Math.floor(Nx); r.nW = r.closes ? k : Nx;
+    r.R = lenA/(2*Math.sin(ar/2)); r.Rface = r.R*Math.cos(ar/2);
+    r.theta = r.nUse*ar; r.L = r.nUse*lenA; r.flat = false;
+    r.gap = r.closes ? 0 : 2*r.R*Math.sin((TAU - r.theta)/2);
+    r.Dref = rigidDref(r, r.R, r.Rface);
+  } else {
+    const L = s.width;
+    if (!(L>0)) { r.error = 'Укажите ширину экрана больше нуля.'; return finish(r); }
+    const a = snapA(r, fin(s.alpha, 0));
+    r.alpha = a; r.L = L; r.nW = L/lenA; r.flat = a <= 0;
+    const g = rigidArcGeom(L, lenA, a);
+    r.theta = g.theta; r.chord = g.chord; r.depth = g.depth; r.R = g.R;
+    r.Rface = r.flat ? Infinity : r.R*Math.cos(a*PI/360);
+  }
+  r.nH = s.height/r.lenH;
+  r.degPerMod = r.alpha;
+  r.frameR = (r.t>0 && !r.flat) ? (r.dir==='convex' ? r.Rface - r.t : r.Rface + r.t) : null;
+  buildChecks(r);
+  return finish(r);
+}
+function finish(r){
+  if (r.error) { r.status = 'crit'; return r; }
+  r.status = r.checks.reduce((a,c)=> RANK[c.s] > RANK[a] ? c.s : a, 'ok');
+  return r;
+}
+function ringD(r, n){ return dRefFromR(n*r.lenA/TAU, r.s, r.dir, r.t); }
+
+function buildChecks(r){
+  const s = r.s, C = r.checks, lenA = r.lenA, pct = Math.round(r.margin*100)+'%', who = elemName(r.e)+', '+DIR_TXT[r.dir];
+  // --- изгиб
+  if (r.rigid) {
+    let title, text, st = 'ok';
+    if (r.flat) { title = 'Кабинеты стоят ровно'; text = 'В замках 0° — экран плоский. Замки позволяют до '+deg(r.aMax)+' в каждую сторону.'; }
+    else {
+      title = r.alpha >= r.aMax-1e-9 ? 'Замки на максимуме — '+deg(r.alpha) : 'Углы в замках в пределах';
+      text = deg(r.alpha)+' между соседними кабинетами из допустимых '+deg(r.aMax)+' (шаг '+deg(r.step)+'). Радиус по стыкам '+mm(r.R)+', до середины кабинета '+mm(r.Rface)+'.';
+    }
+    C.push({key:'bend', s:st, title, text, acts:[]});
+    if (!r.ring && !r.flat) {
+      const Nmax = 360/r.alpha;
+      if (r.theta > TAU + 1e-6) {
+        const acts = [], aFit = Math.floor((360/r.nW)/r.step + 1e-9)*r.step, nFit = Math.floor(Nmax + 1e-9);
+        if (aFit > 0) acts.push({label:'Угол в замках '+deg(aFit), apply:()=>{ state.alpha = aFit; }});
+        acts.push({label:'Ширина '+nFit+' '+US+' · '+nf(nFit*lenA,0)+' мм', apply:()=>{ state.width = nFit*lenA; }});
+        C.push({key:'over', s:'crit', title:'Экран заходит сам на себя', text:'При '+deg(r.alpha)+' в замках круг замыкается уже на '+nMod(Math.round(Nmax*100)/100)+', а по ширине '+nMod(r.nW)+'.', acts});
+      } else if (Math.abs(r.theta - TAU) < 1e-6) {
+        C.push({key:'ring', s:'info', title:'Экран замкнулся в кольцо', text:'При '+deg(r.alpha)+' в замках '+nMod(r.nW)+' образуют замкнутую колонну. Удобнее проверить в форме «Колонна».', acts:[{label:'Перейти в «Колонна»', apply:()=>{ state.shape='ring'; state.dirRing=state.dirArc; state.ringAlpha=r.alpha; state.ringTarget=null; }}]});
+      }
+    }
+  } else {
+    const st = r.bend, acts = []; let text, title;
+    if (r.flat) { title = 'Изгиба нет'; text = 'Экран плоский. Самый крутой допустимый изгиб для '+who+' — R '+mm(r.Rmin,1)+'.'; }
+    else if (st==='crit') { title = 'Изгиб слишком крутой'; text = 'R '+mm(r.R)+' меньше минимума '+mm(r.Rmin,1)+' ('+who+'). На каждый '+UW[0]+' приходится '+deg(r.degPerMod)+', а можно только '+deg(r.degMax)+' — '+(r.e.cab?'кабинет':'модуль')+' может повредиться.'; }
+    else if (r.atLimit) { title = 'Изгиб ровно на пределе'; text = 'R '+mm(r.R)+' — это минимум ('+who+'). Запаса нет.'; }
+    else if (st==='warn') { title = 'Изгиб близко к пределу'; text = 'R '+mm(r.R)+' — всего на '+nf((r.ratio-1)*100,0)+'% больше минимума '+mm(r.Rmin,1)+' ('+who+'), а запас задан '+pct+'.'; }
+    else { title = 'Изгиб в пределах'; text = 'R '+mm(r.R)+', минимум '+mm(r.Rmin,1)+' ('+who+'). На '+UW[0]+' '+deg(r.degPerMod)+' из допустимых '+deg(r.degMax)+'.'; }
+    if (st!=='ok' && !r.flat) {
+      if (!r.ring) {
+        const thSafe = r.L/r.Rsafe*180/PI, aSafe = Math.floor(Math.min(thSafe,360)+0.05);
+        if (aSafe < s.angle) acts.push({label:'Угол '+aSafe+'°', apply:()=>{ state.angle = aSafe; }});
+        const nSafe = Math.ceil(r.theta*r.Rsafe/lenA - 1e-6);
+        if (nSafe*lenA > r.L+0.5) acts.push({label:'Ширина '+nSafe+' '+US+' · '+nf(nSafe*lenA,0)+' мм', apply:()=>{ state.width = nSafe*lenA; }});
+      } else {
+        const nSafe = Math.ceil(TAU*r.Rsafe/lenA - 0.01);
+        acts.push({label:nSafe+' '+US+' по кругу · Ø '+nf(ringD(r,nSafe),1)+' мм', apply:()=>{ state.ringR = nSafe*lenA/TAU; }});
+      }
+    }
+    C.push({key:'bend', s:st, title, text, acts});
+  }
+  // --- стык колонны
+  if (r.ring && !r.rigid) {
+    if (r.closes) C.push({key:'joint', s:'ok', title:'Стык сходится', text:'По кругу ровно '+nMod(r.nUse)+' — без щели.', acts:[]});
+    else {
+      const acts = [];
+      [r.nUse, r.nUse+1].forEach(q=>{ if (q<2) return; const D = round1(ringD(r,q)); if (!(D>0)) return; acts.push({label:'Ø '+nf(D,1)+' мм — '+q+' '+US, bad: q*lenA/TAU < r.Rmin*(1-TOL), apply:()=>{ state.ringR = q*lenA/TAU; }}); });
+      C.push({key:'joint', s:'crit', title:'Стык не сходится — будет щель '+mm(r.gap),
+        text:'На окружность '+mm(r.L)+' нужно '+nMod(r.nW)+'. Целых '+nMod(r.nUse)+' оставят щель '+mm(r.gap)+', а '+(r.nUse+1)+'-й уже не поместится (не хватит '+mm(r.lack)+'). Выберите диаметр под целое число:', acts});
+      const D = r.Dref, kk = Math.round(D/lenA);
+      if (kk>=2 && Math.abs(D/lenA-kk)*lenA <= 0.5) {
+        C.push({key:'hint', s:'info', title:'Может, '+nf(D,0)+' — это длина по кругу, а не диаметр?',
+          text:nf(D,0)+' мм — ровно '+nMod(kk)+' по '+lenA+' мм. Если клиент имел в виду длину экрана по кругу (развёртку), колонна сходится без щели: Ø '+mm(D/PI,1)+'.',
+          acts:[{label:'Считать '+nf(D,0)+' мм длиной по кругу', apply:()=>{ state.ringR = D/TAU; }}]});
+      }
+    }
+  }
+  if (r.ring && r.rigid) {
+    const opts = closeOpts(r);
+    const optActs = (skipA) => opts.filter(o=>o.a!==skipA).slice(0,5).map(o=>({label:'Ø '+nf(o.D,1)+' — '+o.N+' '+US+' по '+deg(o.a), apply:()=>{ state.ringAlpha = o.a; state.ringTarget = null; }}));
+    if (r.closes) C.push({key:'joint', s:'ok', title:'Круг замыкается', text:nMod(r.nUse)+' по '+deg(r.alpha)+' в замках — колонна Ø '+mm(2*r.R,1)+' по углам, Ø '+mm(2*r.Rface,1)+' по граням.', acts:[]});
+    else C.push({key:'joint', s:'crit', title:'При '+deg(r.alpha)+' круг не замыкается — разрыв '+mm(r.gap),
+      text:'На полный круг нужно '+nMod(Math.round(r.nW*100)/100)+'. '+nMod(r.nUse)+' оставят разрыв '+mm(r.gap)+'. Замкнуть можно только при таких углах:', acts:optActs(null)});
+    const tg = s.ringTarget;
+    if (Number.isFinite(tg) && tg > 0 && Math.abs(r.Dref - tg) > 1) {
+      const smaller = tg < opts[0].D - 1;
+      C.push({key:'target', s:'warn', title:'Ø '+nf(tg,0)+' мм ровно не собрать',
+        text:(smaller ? 'Меньше Ø '+mm(opts[0].D,1)+' колонну из этих кабинетов не собрать. ' : '')+'Из жёстких кабинетов с шагом замков '+deg(r.step)+' круглая колонна бывает только таких размеров. Сейчас выбрана ближайшая — Ø '+mm(r.Dref,1)+'. Другие варианты:',
+        acts:optActs(r.alpha)});
+    }
+  }
+  // --- ширина дуги
+  if (!r.ring) {
+    const n = r.nW, k = Math.round(n);
+    if (n < 1-1e-6) C.push({key:'width', s:'warn', title:'Ширина меньше одного '+(r.e.cab?'кабинета':'модуля'), text:(r.e.cab?'Кабинет ':'Модуль ')+lenA+' мм, а ширина '+mm(r.L)+'.', acts:[{label:'1 '+US, apply:()=>{ state.width = lenA; }}]});
+    else if (Math.abs(n-k)*lenA > 0.5) {
+      const lo = Math.floor(n), hi = Math.ceil(n), acts = [];
+      if (lo>=1) acts.push({label:lo+' '+US+' · '+nf(lo*lenA,0)+' мм', apply:()=>{ state.width = lo*lenA; }});
+      acts.push({label:hi+' '+US+' · '+nf(hi*lenA,0)+' мм', apply:()=>{ state.width = hi*lenA; }});
+      C.push({key:'width', s:'warn', title:'Ширина не кратна '+(r.e.cab?'кабинету':'модулю'), text:mm(r.L)+' — это '+nMod(n)+' по '+lenA+' мм.'+(r.e.cab?' Кабинет не разрезать.':'')+' Ближайшие целые:', acts});
+    } else C.push({key:'width', s:'ok', title:'Ширина кратна '+(r.e.cab?'кабинету':'модулю'), text:nMod(k)+' по '+lenA+' мм.', acts:[]});
+    if (!r.rigid && r.theta >= TAU-1e-6) C.push({key:'ring', s:'info', title:'При 360° это уже колонна', text:'Экран замкнулся в кольцо Ø '+mm(r.L/PI,1)+'. Стык удобнее проверить в форме «Колонна».', acts:[{label:'Перейти в «Колонна»', apply:()=>{ state.shape='ring'; state.dirRing=state.dirArc; state.ringR=r.L/TAU; }}]});
+  }
+  // --- высота
+  if (s.height > 0) {
+    const n = r.nH, k = Math.round(n);
+    if (Math.abs(n-k)*r.lenH > 0.5) {
+      const lo = Math.floor(n), hi = Math.ceil(n), acts = [];
+      if (lo>=1) acts.push({label:lo+' '+US+' · '+nf(lo*r.lenH,0)+' мм', apply:()=>{ state.height = lo*r.lenH; }});
+      acts.push({label:hi+' '+US+' · '+nf(hi*r.lenH,0)+' мм', apply:()=>{ state.height = hi*r.lenH; }});
+      C.push({key:'height', s:'warn', title:'Высота не кратна '+(r.e.cab?'кабинету':'модулю'), text:mm(s.height)+' — это '+nMod(n)+' по '+r.lenH+' мм.', acts});
+    } else C.push({key:'height', s:'ok', title:'Высота кратна '+(r.e.cab?'кабинету':'модулю'), text:nMod(k)+' по '+r.lenH+' мм.', acts:[]});
+  } else C.push({key:'height', s:'warn', title:'Высота не указана', text:'Нужна для количества и объёмного вида.', acts:[]});
+  if (!r.square && s.orient==='short' && !r.e.cab && r.e.id!=='custom') C.push({key:'orient', s:'info', title:'Изгиб по короткой стороне', text:'Таблица производителя дана для изгиба по стороне 320 мм. Для 160 мм взяты те же радиусы — уточните у производителя.', acts:[]});
+}
+
+/* ---------- поля слева ---------- */
+let last = null;
+const railInputs = {
+  wMod:  {get:r=>inStr(state.width/r.lenA,2), set:v=>{ if (v>0) state.width = v*last.lenA; }},
+  wMm:   {get:()=>inStr(state.width,1), set:v=>{ state.width = v; }},
+  hMod:  {get:r=>inStr(state.height/r.lenH,2), set:v=>{ if (v>=0) state.height = v*last.lenH; }},
+  hMm:   {get:()=>inStr(state.height,1), set:v=>{ state.height = v; }},
+  margin:{get:()=>inStr(state.margin,1), set:v=>{ state.margin = v; }},
+  thick: {get:()=>inStr(state.thick,1), set:v=>{ keepRingDref(()=>{ state.thick = v; }); }},
+  cw:    {get:()=>inStr(state.custom.w,1), set:v=>{ state.custom.w = v; }},
+  ch:    {get:()=>inStr(state.custom.h,1), set:v=>{ state.custom.h = v; }},
+  crIn:  {get:()=>inStr(state.custom.rIn,2), set:v=>{ state.custom.rIn = v; }},
+  crOut: {get:()=>inStr(state.custom.rOut,2), set:v=>{ state.custom.rOut = v; }},
+};
+/* если диаметр гнущейся колонны задан «по колонне», при смене толщины сохраняем диаметр колонны */
+function keepRingDref(fn){
+  const r = last;
+  if (r && !r.error && !r.rigid && state.shape==='ring' && state.ringRef==='core') { const D = r.Dref; fn(); const t = Math.max(0, fin(state.thick,0)); state.ringR = rFromDRef(D, state, state.dirRing, t); }
+  else fn();
+}
+Object.keys(railInputs).forEach(id=>{
+  const el = document.getElementById(id);
+  el.addEventListener('input', ()=>{ const v = parse(el.value); railInputs[id].set(Number.isFinite(v)?v:NaN); schedule(); });
+  el.addEventListener('blur', ()=>schedule(true));
+  el.addEventListener('keydown', e=>{ if (e.key==='Enter') el.blur(); });
+});
+function bindSeg(id, fn){ $('#'+id).addEventListener('click', e=>{ const b = e.target.closest('button[data-v]'); if (!b) return; fn(b.dataset.v); schedule(true); }); }
+bindSeg('orientSeg', v=>{ state.orient = v; });
+bindSeg('shapeSeg', v=>{ if (state.shape!==v) { state.shape = v; view.user = false; } });
+bindSeg('dirSeg', v=>{ if (state.shape==='ring') keepRingDref(()=>{ state.dirRing = v; }); else state.dirArc = v; });
+bindSeg('refSeg', v=>{ state.ringRef = v; state.ringTarget = null; });
+$('#preset').addEventListener('change', e=>{ state.preset = e.target.value; state.ringTarget = null; view.user = false; schedule(true); });
+document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click', ()=>{
+  const r = last, a = b.dataset.act, sg = a.endsWith('+') ? 1 : -1;
+  const stepTo = (v, len) => Math.max(1, (sg>0?Math.floor:Math.ceil)(v/len + sg*1e-6) + sg)*len;
+  if (a[0]==='w') state.width = stepTo(fin(state.width,0), r.lenA);
+  if (a[0]==='h') state.height = stepTo(fin(state.height,0), r.lenH);
+  schedule(true);
+}));
+
+/* ---------- параметры под чертежом ---------- */
+const ICO = {
+  angle:'<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8.4 19 A18 18 0 0 1 39.6 19" stroke-width="3" opacity=".55"/><path d="M24 28 L8.4 19 M24 28 L39.6 19" opacity=".6"/><path class="hi" d="M17.9 24.5 A7 7 0 0 1 30.1 24.5" stroke-width="2.4"/></svg>',
+  radius:'<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8.4 19 A18 18 0 0 1 39.6 19" stroke-width="3" opacity=".55"/><path class="hi" d="M24 28 L39.6 19" stroke-width="2.4"/><circle class="hif" cx="24" cy="28" r="2" stroke="none"/></svg>',
+  chord:'<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8.4 19 A18 18 0 0 1 39.6 19" stroke-width="3" opacity=".55"/><path class="hi" d="M8.4 21 H39.6" stroke-width="2.4"/><path class="hi" d="M8.4 18v6M39.6 18v6" stroke-width="1.5"/></svg>',
+  depth:'<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8.4 19 A18 18 0 0 1 39.6 19" stroke-width="3" opacity=".55"/><path d="M8.4 19 H39.6" stroke-dasharray="2 2" opacity=".7"/><path class="hi" d="M24 19 V10" stroke-width="2.4"/><path class="hi" d="M21 10 h6" stroke-width="1.5"/></svg>',
+  diam:'<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="24" cy="16" r="12" stroke-width="3" opacity=".55"/><path class="hi" d="M12 16 H36" stroke-width="2.4"/></svg>',
+  circ:'<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.5"><circle class="hi" cx="24" cy="16" r="12" stroke-width="3.2"/></svg>',
+  count:'<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="24" cy="16" r="12" stroke-width="3" opacity=".55"/><path class="hi" stroke-width="2.4" d="M24 1.5v5M24 25.5v5M9.5 16h5M33.5 16h5M13.7 5.7l3.5 3.5M30.8 22.8l3.5 3.5M34.3 5.7l-3.5 3.5M17.2 22.8l-3.5 3.5"/></svg>',
+  rring:'<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="24" cy="16" r="12" stroke-width="3" opacity=".55"/><path class="hi" d="M24 16 L32.5 7.5" stroke-width="2.4"/><circle class="hif" cx="24" cy="16" r="2" stroke="none"/></svg>',
+  joint:'<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 22 L24 14 L44 22" stroke-width="4" opacity=".55"/><path d="M24 14 L44 14" stroke-dasharray="2 2" opacity=".7"/><path class="hi" d="M36 14 A12 12 0 0 1 35.1 18.5" stroke-width="2.4"/><circle class="hif" cx="24" cy="14" r="2.4" stroke="none"/></svg>',
+  poly:'<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M24 4 L33.5 7.9 L37.4 17.4 L33.5 26.9 L24 30.8 L14.5 26.9 L10.6 17.4 L14.5 7.9 Z" stroke-width="3" opacity=".55"/><path class="hi" d="M10.6 17.4 H37.4" stroke-width="2.4"/></svg>',
+  pcount:'<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M24 4 L33.5 7.9 L37.4 17.4 L33.5 26.9 L24 30.8 L14.5 26.9 L10.6 17.4 L14.5 7.9 Z" stroke-width="3" opacity=".55"/><g class="hif" stroke="none"><circle cx="24" cy="4" r="2"/><circle cx="33.5" cy="7.9" r="2"/><circle cx="37.4" cy="17.4" r="2"/><circle cx="33.5" cy="26.9" r="2"/><circle cx="24" cy="30.8" r="2"/><circle cx="14.5" cy="26.9" r="2"/><circle cx="10.6" cy="17.4" r="2"/><circle cx="14.5" cy="7.9" r="2"/></g></svg>',
+};
+const NOTE_ANGLE = 'Какую часть круга занимает экран: 90° — четверть, 180° — полукруг, 360° — кольцо.';
+const TILES = {
+  'soft-arc': [
+    {k:'angle',  title:'Угол дуги', unit:'°',  ico:'angle',  note:NOTE_ANGLE},
+    {k:'radius', title:'Радиус',    unit:'мм', ico:'radius', note:'Расстояние от центра круга до экрана. Чем меньше радиус, тем круче изгиб.'},
+    {k:'chord',  title:'Хорда',     unit:'мм', ico:'chord',  note:'Расстояние между краями экрана по прямой — сколько места он займёт вдоль стены.'},
+    {k:'depth',  title:'Прогиб',    unit:'мм', ico:'depth',  note:'На сколько середина экрана отходит от линии краёв — нужная глубина.'},
+  ],
+  'soft-ring': [
+    {k:'diam',   title:'Диаметр',          unit:'мм', ico:'diam',  note:''},
+    {k:'circ',   title:'Длина по кругу',   unit:'мм', ico:'circ',  note:'Развёртка экрана: сколько миллиметров уходит на один оборот.'},
+    {k:'count',  title:'Сколько по кругу', unit:'шт', ico:'count', note:'Должно быть целым числом, иначе останется щель.'},
+    {k:'radius', title:'Радиус',           unit:'мм', ico:'rring', note:'От центра колонны до светодиодов.'},
+  ],
+  'rigid-arc': [
+    {k:'alpha',  title:'Угол в замках', unit:'°',  ico:'joint',  note:'Поворот между соседними кабинетами. Ставится шагом 2,5°.'},
+    {k:'angle',  title:'Угол дуги',     unit:'°',  ico:'angle',  note:NOTE_ANGLE},
+    {k:'radius', title:'Радиус',        unit:'мм', ico:'radius', note:'От центра круга до стыков кабинетов.'},
+    {k:'chord',  title:'Хорда',         unit:'мм', ico:'chord',  note:'Между краями экрана по прямой — сколько места вдоль стены.'},
+    {k:'depth',  title:'Прогиб',        unit:'мм', ico:'depth',  note:'На сколько середина отходит от линии краёв.'},
+  ],
+  'rigid-ring': [
+    {k:'alpha',  title:'Угол в замках',      unit:'°',  ico:'joint',  note:'Колонна замыкается, только если 360° делится на этот угол.'},
+    {k:'diam',   title:'Диаметр',            unit:'мм', ico:'poly',   note:''},
+    {k:'count',  title:'Кабинетов по кругу', unit:'шт', ico:'pcount', note:'Определяется углом в замках: 360° ÷ угол.'},
+    {k:'radius', title:'Радиус',             unit:'мм', ico:'rring',  note:'От центра колонны до стыков кабинетов.'},
+  ],
+};
+const tilesKeyOf = r => (r.rigid ? 'rigid' : 'soft') + '-' + (r.ring ? 'ring' : 'arc');
+const snapNote = {};
+function snapMsg(k, msg){ snapNote[k] = msg || ''; }
+/* ввод в любой параметр пересчитывает изгиб; возвращает текст ошибки или null */
+const SETTERS = {
+  'soft-arc': {
+    angle: v => { if (!(v>=0 && v<=360)) return 'Угол — от 0 до 360°.'; state.angle = v; return null; },
+    radius: v => { const L = last.L; if (!(v>0)) return 'Радиус должен быть больше нуля.'; const th = L/v; if (th > TAU*(1+1e-9)) return 'При ширине '+mm(L)+' радиус не меньше '+mm(L/TAU,1)+' — иначе экран замкнётся раньше.'; state.angle = th*180/PI; return null; },
+    chord: v => { const L = last.L; if (!(v>=0)) return 'Хорда не может быть отрицательной.'; if (v > L+0.5) return 'Хорда не больше ширины по дуге ('+mm(L)+').'; if (v >= L-0.01) { state.angle = 0; return null; } state.angle = 2*sincInv(v/L)*180/PI; return null; },
+    depth: v => { const L = last.L; if (!(v>=0)) return 'Прогиб не может быть отрицательным.'; if (v/L > KMAX) return 'При ширине '+mm(L)+' прогиб не больше '+mm(KMAX*L)+'.'; if (v < 0.01) { state.angle = 0; return null; } state.angle = 2*sagInv(v/L)*180/PI; return null; },
+  },
+  'soft-ring': {
+    diam: v => { if (!(v>0)) return 'Диаметр должен быть больше нуля.'; const R = rFromDRef(v, state, state.dirRing, last.t); if (!(R>0)) return 'Толщина больше радиуса — экран внутрь не поместится.'; state.ringR = R; return null; },
+    circ: v => { if (!(v>0)) return 'Длина должна быть больше нуля.'; state.ringR = v/TAU; return null; },
+    count: v => { if (!(v>=1)) return 'Нужен хотя бы один.'; state.ringR = v*last.lenA/TAU; return null; },
+    radius: v => { if (!(v>0)) return 'Радиус должен быть больше нуля.'; state.ringR = v; return null; },
+  },
+  'rigid-arc': {
+    alpha: v => { const r = last; if (!(v>=0)) return 'Угол не может быть отрицательным.'; if (v > r.aMax+1e-9) return 'Замки дают до '+deg(r.aMax)+'.'; const a = snapA(r, v); state.alpha = a; snapMsg('alpha', Math.abs(a-v)>1e-6 ? 'замки ставятся шагом '+deg(r.step)+' — взято '+deg(a) : ''); return null; },
+    angle: v => rigidArcTo('angle', v, g=>g.theta*180/PI, true, 'Угол дуги'),
+    radius: v => { const r = last; if (!(v>0)) return 'Радиус должен быть больше нуля.'; if (v < r.lenA/2) return 'Радиус не меньше '+mm(r.lenA/2)+'.'; const aEx = 2*Math.asin(r.lenA/(2*v))*180/PI; if (aEx > r.aMax+1e-6) return 'Так круто нельзя: нужно '+deg(aEx)+' в замках, а можно до '+deg(r.aMax)+'. Самый маленький радиус — '+mm(rigidR(r.lenA, r.aMax))+'.'; const a = snapA(r, aEx); state.alpha = a; snapMsg('radius', Math.abs(rigidR(r.lenA,a)-v) > 1 ? (a>0 ? 'точно не выйдет — ближайшее R '+mm(rigidR(r.lenA,a))+' при '+deg(a) : 'ближайшее — ровный экран (0°)') : ''); return null; },
+    chord: v => rigidArcTo('chord', v, g=>g.chord, false, 'Хорда'),
+    depth: v => rigidArcTo('depth', v, g=>g.depth, true, 'Прогиб'),
+  },
+  'rigid-ring': {
+    alpha: v => { const r = last; if (!(v>0)) return 'Угол должен быть больше нуля.'; if (v > r.aMax+1e-9) return 'Замки дают до '+deg(r.aMax)+'.'; let a = snapA(r, v); if (a < r.step) a = r.step; state.ringAlpha = a; state.ringTarget = null; snapMsg('alpha', Math.abs(a-v)>1e-6 ? 'замки ставятся шагом '+deg(r.step)+' — взято '+deg(a) : ''); return null; },
+    diam: v => rigidRingTo(v, o=>o.D, 'diam', v),
+    count: v => { if (!(v>=3)) return 'Нужно хотя бы 3 кабинета.'; return rigidRingTo(v, o=>o.N, 'count', null); },
+    radius: v => { if (!(v>0)) return 'Радиус должен быть больше нуля.'; return rigidRingTo(v, o=>o.R, 'radius', null); },
+  },
+};
+/* жёсткая дуга: подобрать угол в замках под нужный параметр и округлить до шага */
+function rigidArcTo(k, v, get, increasing, name){
+  const r = last, L = r.L, lenA = r.lenA;
+  if (!(v>=0)) return name+' не может быть отрицательным.';
+  const aCap = Math.min(r.aMax, 360/Math.max(r.nW,1e-9));
+  const f = a => get(rigidArcGeom(L, lenA, a));
+  const v0 = f(0), vMax = f(aCap);
+  const lo = Math.min(v0, vMax), hi = Math.max(v0, vMax);
+  if (v < lo-0.5 || v > hi+0.5) {
+    if (k==='chord') return v > L+0.5 ? 'Хорда не больше ширины ('+mm(L)+').' : 'Круче замки не дают: хорда не меньше '+mm(vMax)+' (при '+deg(aCap)+').';
+    if (k==='depth') return 'Круче замки не дают: прогиб не больше '+mm(vMax)+' (при '+deg(aCap)+').';
+    return 'При '+nMod(r.nW)+' дуга не больше '+deg(vMax)+' (при '+deg(aCap)+' в замках).';
+  }
+  let a0 = 0, a1 = aCap;
+  for (let i=0;i<60;i++){ const m = (a0+a1)/2; ((f(m) < v) === increasing) ? a0 = m : a1 = m; }
+  const a = snapA(r, (a0+a1)/2); state.alpha = a;
+  const got = f(a);
+  const unit = k==='angle' ? deg(got) : mm(got);
+  snapMsg(k, Math.abs(got - v) > (k==='angle' ? 0.05 : 1) ? 'точно не выйдет — ближайшее '+unit+' при '+deg(a)+' в замках' : '');
+  return null;
+}
+/* жёсткая колонна: выбрать ближайший вариант, который замыкается */
+function rigidRingTo(v, get, k, target){
+  const r = last, opts = closeOpts(r);
+  if (!opts.length) return 'С такими замками колонна не замыкается.';
+  let best = opts[0]; opts.forEach(o=>{ if (Math.abs(get(o)-v) < Math.abs(get(best)-v)) best = o; });
+  state.ringAlpha = best.a; state.ringTarget = target;
+  const unit = k==='count' ? nMod(best.N) : mm(get(best),1);
+  snapMsg(k, Math.abs(get(best) - v) > (k==='count' ? 1e-6 : 1) ? 'ровно не собрать — ближайшее '+unit+' ('+best.N+' '+US+' по '+deg(best.a)+')' : '');
+  return null;
+}
+function tileValue(k, r){
+  if (r.error) return '';
+  switch (k) {
+    case 'alpha': return inStr(r.alpha, 1);
+    case 'angle': return inStr(r.theta*180/PI, 1);
+    case 'radius': return r.flat ? '' : inStr(r.R, 1);
+    case 'chord': return inStr(r.chord, 0);
+    case 'depth': return inStr(r.depth, 0);
+    case 'diam': return inStr(r.Dref, 1);
+    case 'circ': return inStr(r.L, 1);
+    case 'count': return inStr(r.nW, 2);
+  }
+  return '';
+}
+function tileExtra(k, r){
+  if (r.error) return ['',false];
+  if (snapNote[k]) return [snapNote[k], true];
+  if (r.rigid) {
+    if (!r.ring) switch (k) {
+      case 'alpha': return ['шаг '+deg(r.step)+', максимум '+deg(r.aMax), false];
+      case 'angle': return [r.flat ? 'ровный экран' : '= '+nMod(r.nW)+' × '+deg(r.alpha), r.theta > TAU+1e-6];
+      case 'radius': return [r.flat ? '∞ — экран ровный' : 'до середины кабинета '+mm(r.Rface), false];
+      case 'chord': return ['по дуге '+mm(r.L), false];
+      case 'depth': return ['', false];
+    }
+    switch (k) {
+      case 'alpha': return [r.closes ? '360° ÷ '+deg(r.alpha)+' = '+r.nUse+' '+US : 'не замыкается: 360° ÷ '+deg(r.alpha)+' = '+nf(r.nW,1), !r.closes];
+      case 'diam': return ['по углам; по граням Ø '+mm(2*r.Rface,1)+(r.t>0 && r.s.ringRef==='screen' ? ' · '+(r.dir==='convex'?'колонна':'стена')+' Ø '+mm(2*r.frameR,1) : ''), false];
+      case 'count': return [r.closes ? 'круг замыкается' : 'разрыв '+mm(r.gap), !r.closes];
+      case 'radius': return ['до середины кабинета '+mm(r.Rface), false];
+    }
+  }
+  if (!r.ring) switch (k) {
+    case 'angle': return [r.flat ? 'плоский экран' : deg(r.degPerMod)+' на '+UW[0]+', можно до '+deg(r.degMax), r.bend==='crit'];
+    case 'radius': return [r.flat ? '∞ — экран плоский' : 'минимум '+mm(r.Rmin,1)+(r.frameR!=null?' · каркас '+mm(r.frameR):''), r.bend==='crit'];
+    case 'chord': return ['по дуге '+mm(r.L), false];
+    case 'depth': return ['', false];
+  }
+  switch (k) {
+    case 'diam': return [r.t>0 ? (r.s.ringRef==='screen' ? (r.dir==='convex'?'колонна':'стена')+' Ø '+mm(2*r.frameR,1) : 'экран Ø '+mm(2*r.R,1)) : '', false];
+    case 'circ': return ['= '+nMod(r.nW)+' по '+r.lenA+' мм', !r.closes];
+    case 'count': return [r.closes ? 'ровно — без щели' : 'щель '+mm(r.gap), !r.closes];
+    case 'radius': return ['минимум '+mm(r.Rmin,1), r.bend==='crit'];
+  }
+  return ['',false];
+}
+let tilesKey = null, hlKey = null;
+function buildTiles(key){
+  const box = $('#tiles'); box.textContent = '';
+  Object.keys(snapNote).forEach(k=>{ snapNote[k] = ''; });
+  TILES[key].forEach(d=>{
+    const el = document.createElement('div'); el.className = 'tile'; el.dataset.k = d.k;
+    el.innerHTML = '<div class="th">'+ICO[d.ico]+'<span class="tt" id="tl-'+d.k+'">'+d.title+'</span></div>'
+      + '<div class="unit"><input type="text" inputmode="decimal" id="t-'+d.k+'" aria-labelledby="tl-'+d.k+'" aria-describedby="tn-'+d.k+'"><span>'+d.unit+'</span></div>'
+      + '<p class="tx" id="x-'+d.k+'"></p><p class="tn" id="tn-'+d.k+'">'+d.note+'</p><p class="err" id="e-'+d.k+'" hidden></p>';
+    box.append(el);
+    const inp = el.querySelector('input'), err = el.querySelector('.err');
+    inp.addEventListener('input', ()=>{
+      const v = parse(inp.value);
+      snapMsg(d.k, '');
+      const msg = Number.isFinite(v) ? SETTERS[key][d.k](v) : 'Введите число.';
+      err.textContent = msg || ''; err.hidden = !msg; inp.setAttribute('aria-invalid', msg ? 'true' : 'false');
+      schedule();
+    });
+    inp.addEventListener('blur', ()=>{ err.hidden = true; inp.setAttribute('aria-invalid','false'); snapMsg(d.k, ''); schedule(true); });
+    inp.addEventListener('keydown', e=>{ if (e.key==='Enter') inp.blur(); });
+    el.addEventListener('pointerenter', ()=>setHL(d.k));
+    el.addEventListener('pointerleave', ()=>{ if (!el.contains(document.activeElement)) setHL(null); });
+    el.addEventListener('focusin', ()=>setHL(d.k));
+    el.addEventListener('focusout', ()=>setHL(null));
+  });
+  tilesKey = key;
+}
+function updateTiles(r){
+  const act = document.activeElement;
+  TILES[tilesKey].forEach(d=>{
+    const inp = document.getElementById('t-'+d.k); if (!inp) return;
+    if (inp!==act) inp.value = tileValue(d.k, r);
+    inp.placeholder = (d.k==='radius' && r.flat) ? '∞' : '';
+    const [x, bad] = tileExtra(d.k, r); const xe = document.getElementById('x-'+d.k); xe.textContent = x; xe.classList.toggle('bad', !!bad);
+  });
+  const dn = document.getElementById('tn-diam');
+  if (dn) dn.textContent = state.ringRef==='screen' ? (r.rigid ? 'По углам кабинетов (наибольший размер) — по лицевой стороне.' : 'По лицевой стороне экрана — так обычно пишут в заказе.') : (r.dir==='convex' ? 'Колонны (каркаса) — экран будет толще на модуль с креплением.' : 'Стены цилиндра — экран будет ближе к центру на толщину.');
+}
+function setHL(k){
+  hlKey = k;
+  document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('on', t.dataset.k===k));
+  applyHL();
+}
+function applyHL(){
+  const svg = $('#top');
+  if (hlKey) svg.setAttribute('data-hl', hlKey); else svg.removeAttribute('data-hl');
+  svg.querySelectorAll('[data-d]').forEach(g=>g.classList.toggle('on', g.dataset.d===hlKey || (hlKey==='alpha' && g.dataset.d==='count')));
+}
+
+/* ---------- ползунок ---------- */
+let dragging = false, ringMax = 24, ringScaleD = 0;
+const range = $('#range');
+const posCss = p => 'calc(14px + (100% - 28px) * '+p.toFixed(4)+')';
+function pc(v, sp){ return clamp((v-sp.min)/(sp.max-sp.min), 0, 1); }
+function updateSlider(r){
+  const ring = state.shape==='ring', ticks = $('#slTicks'), lim = $('#slLimit');
+  $('#slLbl').textContent = r.rigid ? '3 · Угол в замках между кабинетами' : (ring ? '3 · Размер колонны' : '3 · Изгиб экрана');
+  if (r.error) { range.style.setProperty('--track','var(--line)'); ticks.textContent=''; lim.hidden = true; $('#slVal').textContent=''; return; }
+  let sp, ticksArr = [], limTxt = null, limV = null, track;
+  if (r.rigid) {
+    sp = {min: ring ? r.step : 0, max: r.aMax};
+    range.step = String(r.step);
+    if (ring) {
+      // красным — углы, при которых круг не замыкается
+      const bands = [];
+      for (let a = r.step; a <= r.aMax+1e-9; a += r.step) { const ok = Math.abs(360/a - Math.round(360/a)) < 1e-6; bands.push([a, ok]); }
+      const stops = []; const half = r.step/2;
+      bands.forEach(([a, ok])=>{ const c = ok ? 'var(--z-ok)' : 'var(--z-crit)'; stops.push(c+' '+(pc(a-half,sp)*100).toFixed(2)+'% '+(pc(a+half,sp)*100).toFixed(2)+'%'); });
+      track = 'linear-gradient(90deg, '+stops.join(', ')+')';
+      bands.forEach(([a],i)=>ticksArr.push([a, deg(a)]));
+      $('#slVal').textContent = deg(r.alpha)+' · '+(r.closes ? nMod(r.nUse)+' · Ø '+mm(r.Dref,1) : 'не замыкается');
+    } else {
+      const aOver = 360/Math.max(r.nW, 1e-9), o = pc(Math.min(aOver, r.aMax+1), sp)*100;
+      track = aOver < r.aMax ? 'linear-gradient(90deg, var(--z-ok) 0 '+o+'%, var(--z-crit) '+o+'% 100%)' : 'var(--z-ok)';
+      for (let a = 0; a <= r.aMax+1e-9; a += r.step) ticksArr.push([a, a===0 ? '0° ровно' : deg(a)]);
+      if (aOver < r.aMax) { limV = aOver; limTxt = 'кольцо '+deg(aOver); }
+      $('#slVal').textContent = r.flat ? '0° — ровный экран' : deg(r.alpha)+' · дуга '+deg(r.theta*180/PI)+' · R '+mm(r.R);
+    }
+  } else if (!ring) {
+    sp = {min:0, max:360}; range.step = '1';
+    const aCrit = r.L/r.Rmin*180/PI, aWarn = r.L/r.Rsafe*180/PI;
+    const w = pc(Math.min(aWarn,360), sp)*100, c = pc(Math.min(aCrit,360), sp)*100;
+    track = 'linear-gradient(90deg, var(--z-ok) 0 '+w+'%, var(--z-warn) '+w+'% '+c+'%, var(--z-crit) '+c+'% 100%)';
+    ticksArr = [[0,'плоский'],[90,'90°'],[180,'180° полукруг'],[270,'270°'],[360,'360° кольцо']];
+    if (aCrit < 360) { limV = aCrit; limTxt = 'предел '+deg(aCrit,0); }
+    $('#slVal').textContent = r.flat ? 'плоский' : deg(r.theta*180/PI)+' · R '+mm(r.R);
+  } else {
+    if (!dragging) ringMax = Math.max(24, Math.ceil(Math.max(r.nW*1.6, TAU*r.Rsafe/r.lenA*2.5)/4)*4);
+    sp = {min:2, max:ringMax}; range.step = 'any';
+    const nCrit = TAU*r.Rmin/r.lenA, nWarn = TAU*r.Rsafe/r.lenA;
+    const c = pc(nCrit, sp)*100, w = pc(nWarn, sp)*100;
+    track = 'linear-gradient(90deg, var(--z-crit) 0 '+c+'%, var(--z-warn) '+c+'% '+w+'%, var(--z-ok) '+w+'% 100%)';
+    const stepN = sp.max > 60 ? 20 : sp.max > 30 ? 10 : 5;
+    ticksArr = [[sp.min, sp.min+' '+US]];
+    for (let v = stepN; v < sp.max - stepN*0.4; v += stepN) ticksArr.push([v, String(v)]);
+    ticksArr.push([sp.max, sp.max+' '+US]);
+    limV = nCrit; limTxt = 'минимум '+Math.ceil(nCrit-0.01)+' '+US;
+    $('#slVal').textContent = nMod(r.nW)+' · Ø '+mm(r.Dref,1);
+  }
+  range.min = sp.min; range.max = sp.max;
+  if (!dragging) range.value = r.rigid ? r.alpha : ring ? r.nW : r.theta*180/PI;
+  range.style.setProperty('--track', track);
+  ticks.textContent = '';
+  const many = ticksArr.length > 5 && ticks.clientWidth < 420;
+  ticksArr.forEach(([v,t],i)=>{ if (many && i%2===1 && i!==ticksArr.length-1) return; const s = document.createElement('span'); s.textContent = t; s.style.left = posCss(pc(v,sp)); if (i===0) s.className='first'; if (i===ticksArr.length-1) s.className='last'; ticks.append(s); });
+  if (limTxt && limV > sp.min && limV < sp.max) {
+    const p = pc(limV, sp); lim.hidden = false; lim.textContent = limTxt; lim.style.left = posCss(p);
+    lim.className = 'limit' + (p < 0.08 ? ' edge-l' : p > 0.92 ? ' edge-r' : '');
+  } else lim.hidden = true;
+}
+range.addEventListener('pointerdown', ()=>{ dragging = true; });
+const endDrag = ()=>{ if (dragging) { dragging = false; schedule(true); } };
+range.addEventListener('pointerup', endDrag); range.addEventListener('change', endDrag); range.addEventListener('blur', endDrag);
+range.addEventListener('input', ()=>{
+  const v = Number(range.value), r = last;
+  if (r.rigid) { if (state.shape==='ring') { state.ringAlpha = Math.max(r.step, snapA(r, v)); state.ringTarget = null; } else state.alpha = snapA(r, v); }
+  else if (state.shape==='ring') { const n = Math.max(2, Math.round(v)); state.ringR = n*r.lenA/TAU; }
+  else state.angle = Math.round(v);
+  Object.keys(snapNote).forEach(k=>{ snapNote[k] = ''; });
+  schedule();
+});
+range.addEventListener('keydown', e=>{
+  const r = last; if (state.shape!=='ring' || !r || r.error || r.rigid) return;
+  const d = (e.key==='ArrowRight'||e.key==='ArrowUp') ? 1 : (e.key==='ArrowLeft'||e.key==='ArrowDown') ? -1 : 0;
+  if (!d) return; e.preventDefault();
+  const n = Math.max(2, (d>0?Math.floor:Math.ceil)(r.nW + d*1e-3) + d);
+  state.ringR = n*r.lenA/TAU; schedule(true);
+});
+
+/* ---------- состояние → поля ---------- */
+function setPressed(id, v){ document.querySelectorAll('#'+id+' button[data-v]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===v))); }
+function syncRail(r){
+  const act = document.activeElement;
+  Object.keys(railInputs).forEach(id=>{ const el = document.getElementById(id); if (el!==act) el.value = railInputs[id].get(r); });
+  $('#preset').value = state.preset;
+  $('#customBox').hidden = state.preset!=='custom';
+  setPressed('orientSeg', state.orient); setPressed('shapeSeg', state.shape); setPressed('refSeg', state.ringRef);
+  const ring = state.shape==='ring', dir = ring ? state.dirRing : state.dirArc;
+  setPressed('dirSeg', dir);
+  const e = r.e, Lg = Math.max(e.w,e.h), Sh = Math.min(e.w,e.h);
+  $('#orientField').hidden = r.square;
+  const ob = document.querySelectorAll('#orientSeg button'); ob[0].textContent = nf(Lg,0)+' мм'; ob[1].textContent = nf(Sh,0)+' мм';
+  $('#orientLbl').textContent = ring ? 'Какая сторона модуля идёт по кругу' : 'Какая сторона модуля идёт по дуге';
+  const db = document.querySelectorAll('#dirSeg button span');
+  db[0].textContent = ring ? 'Внутри цилиндра' : 'Внутрь (вогнутый)';
+  db[1].textContent = ring ? 'Снаружи колонны' : 'Наружу (выпуклый)';
+  $('#dirHint').textContent = dir==='concave'
+    ? (ring ? 'Экран на внутренней стене круглого зала, светодиоды к центру.' : 'Экран «обнимает» зрителя, края идут к нему.')
+    : (ring ? 'Экран обёрнут вокруг колонны, светодиоды смотрят наружу.' : 'Экран выгнут к зрителю, края уходят назад.');
+  $('#wField').hidden = ring; $('#ringSizeHint').hidden = !ring; $('#refField').hidden = !ring;
+  $('#ringSizeHint').textContent = r.rigid ? 'Размер колонны из жёстких кабинетов задаёт угол в замках — выбирается под чертежом.' : 'Размер колонны — диаметр, длина по кругу или число — задаётся под чертежом.';
+  $('#refHint').textContent = state.ringRef==='screen' ? (r.rigid ? 'Диаметр по углам кабинетов — наибольший размер.' : 'Диаметр по светодиодам — как обычно пишут в заказе.') : (r.t>0 ? 'Диаметр '+(dir==='convex' ? 'колонны: экран на '+nf(r.t,1)+' мм толще с каждой стороны' : 'стены: экран на '+nf(r.t,1)+' мм ближе к центру')+'.' : 'Укажите толщину в «Дополнительно», иначе разницы нет.');
+  if (ring && state.ringRef==='core' && !(r.t>0)) $('#more').open = true;
+}
+function renderSpec(r){
+  const e = r.e; let rows;
+  if (r.rigid) {
+    const opts = closeOpts(r), o = opts[0];
+    rows = [['Кабинет', '500×500 мм, не гнётся', false], ['Замки', 'до '+deg(e.aMax)+' · шаг '+deg(e.step), true], ['Направление', 'внутрь и наружу', false], ['Колонна', o ? 'от '+o.N+' шт · Ø '+nf(2*o.R,0)+' мм' : '—', false]];
+  } else if (e.cab) {
+    rows = [['Кабинет', '500×500 мм, гнётся полотно', false], ['Изгиб', 'до '+deg(e.aDeg,0)+' на кабинет', true], ['R мин', nf(e.rIn,1)+' мм, внутрь и наружу', false]];
+  } else {
+    rows = [
+      ['Модуль', nf(e.w,0)+'×'+nf(e.h,0)+' мм', false],
+      ['Внутрь', e.rIn>0 ? 'R ≥ '+nf(e.rIn,2)+' · '+deg(r.lenA/e.rIn*180/PI,0)+'/мод' : '—', r.dir==='concave'],
+      ['Наружу', e.rOut>0 ? 'R ≥ '+nf(e.rOut,2)+' · '+deg(r.lenA/e.rOut*180/PI,0)+'/мод' : '—', r.dir==='convex'],
+    ];
+  }
+  const dl = $('#spec'); dl.textContent = '';
+  rows.forEach(([k,v,on])=>{ const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; if (on) dd.className = 'on'; dl.append(dt,dd); });
+}
+
+/* ---------- итог ---------- */
+const ICON = {
+  ok:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>',
+  warn:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 3v6"/><circle cx="8" cy="12.5" r=".7" fill="currentColor"/></svg>',
+  crit:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+  info:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 7v6"/><circle cx="8" cy="3.8" r=".7" fill="currentColor"/></svg>',
+};
+const VERDICT = {ok:'Всё сходится', warn:'Проверьте', crit:'Есть проблема'};
+function renderVerdict(r){
+  const box = $('#verdict'); box.dataset.s = r.status; box.textContent = '';
+  const head = document.createElement('div'); head.className = 'vhead';
+  const first = r.checks.find(c=>c.s===r.status && r.status!=='ok');
+  head.innerHTML = '<span class="badge" data-s="'+r.status+'">'+ICON[r.status]+VERDICT[r.status]+'</span>';
+  const tt = document.createElement('span'); tt.className = 'vtitle';
+  const okTxt = r.rigid ? (r.ring ? 'Колонна замыкается, углы в замках в пределах' : 'Углы в замках в пределах, кабинеты целые') : (r.ring ? 'Колонна собирается целиком, изгиб в пределах' : 'Изгиб в пределах, размеры целые');
+  tt.textContent = r.error ? r.error : first ? first.title : okTxt;
+  head.append(tt); box.append(head);
+  if (r.error) return;
+  const ul = document.createElement('ul'); ul.className = 'checks';
+  const order = r.checks.slice().sort((a,b)=> (RANK[b.s]-RANK[a.s]) || ((a.s==='info')-(b.s==='info')));
+  order.forEach(c=>{
+    const li = document.createElement('li'); li.className = 'chk'; li.dataset.s = c.s;
+    li.innerHTML = '<span class="ico">'+ICON[c.s]+'</span>';
+    const body = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = c.title; const t = document.createElement('span'); t.className = 't'; t.textContent = ' — '+c.text;
+    body.append(b, t);
+    if (c.acts && c.acts.length) {
+      const a = document.createElement('div'); a.className = 'acts';
+      c.acts.forEach(act=>{ const bt = document.createElement('button'); bt.type='button'; bt.className='chip'; bt.textContent = act.label; if (act.bad){ const x = document.createElement('span'); x.className='x'; x.textContent=' · круто'; bt.append(x); } bt.addEventListener('click', ()=>{ act.apply(); schedule(true); }); a.append(bt); });
+      body.append(a);
+    }
+    li.append(body); ul.append(li);
+  });
+  box.append(ul);
+}
+
+/* ---------- вид сверху ---------- */
+function lbl(x, y, text, anchor='middle'){
+  const w = text.length*7.3 + 10, h = 19;
+  const x0 = anchor==='middle' ? x - w/2 : anchor==='end' ? x - w : x;
+  const tx = anchor==='middle' ? x : anchor==='end' ? x - 5 : x + 5;
+  return '<rect class="g-lblbg" x="'+x0.toFixed(1)+'" y="'+(y-h/2).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h+'" rx="4"/><text class="g-lbl" x="'+tx.toFixed(1)+'" y="'+(y+4).toFixed(1)+'" text-anchor="'+anchor+'">'+esc(text)+'</text>';
+}
+function critLbl(x, y, text){
+  const w = text.length*7.3 + 12, h = 20;
+  return '<rect class="g-crit-bg" x="'+(x-w/2).toFixed(1)+'" y="'+(y-h/2).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h+'" rx="10"/><text class="g-crit-t" x="'+x.toFixed(1)+'" y="'+(y+4).toFixed(1)+'" text-anchor="middle">'+esc(text)+'</text>';
+}
+const pathOf = pts => pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw/p; return (f<1.5?1:f<3?2:f<7?5:10)*p; }
+function scaleBar(sc, H){
+  const sl = niceStep(110/sc), slp = sl*sc, sy = H - 14, txt = sl>=1000 ? nf(sl/1000,1)+' м' : nf(sl,0)+' мм';
+  const W = parseFloat($('#top').getAttribute('viewBox').split(' ')[2]), sx = W - 14 - slp;
+  return '<g class="g-scale"><path d="M'+sx.toFixed(1)+' '+(sy-4)+'v8M'+sx.toFixed(1)+' '+sy+'h'+slp.toFixed(1)+'M'+(sx+slp).toFixed(1)+' '+(sy-4)+'v8"/></g><text class="g-lbl2" x="'+(sx-6).toFixed(1)+'" y="'+(sy+4)+'" text-anchor="end">'+txt+'</text>';
+}
+function profile(r, over){
+  over = over || {};
+  if (r.rigid) {
+    const aDeg = over.alpha!=null ? over.alpha : r.alpha;
+    const lens = r.ring ? Array(over.alpha!=null ? Math.round(360/over.alpha) : r.nUse).fill(r.lenA) : lensFor(r.L, r.lenA);
+    return profileRigid(r.lenA, lens, aDeg*PI/180);
+  }
+  const R = over.R!=null ? over.R : r.R;
+  const L = over.L!=null ? over.L : (r.ring ? r.nUse*r.lenA : r.L);
+  return profileSoft(r.lenA, R, L);
+}
+/* нормали в точках ломаной, со стороны светодиодов */
+function ledNormals(pts, center, toCenter){
+  return pts.map((p,i)=>{
+    const a = pts[Math.max(0,i-1)], b = pts[Math.min(pts.length-1,i+1)];
+    let nx = -(b[1]-a[1]), ny = b[0]-a[0]; const l = Math.hypot(nx,ny)||1; nx/=l; ny/=l;
+    const dot = (center[0]-p[0])*nx + (center[1]-p[1])*ny;
+    if ((dot > 0) !== toCenter) { nx = -nx; ny = -ny; }
+    return [nx, ny];
+  });
+}
+function drawTop(r){
+  const svg = $('#top'); const W = Math.max(280, svg.clientWidth || 600); const H = Math.round(clamp(W*0.62, 260, 430));
+  svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.style.height = H+'px';
+  let out = '<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" class="g-grid"/></pattern></defs><rect width="'+W+'" height="'+H+'" fill="url(#dots)"/>';
+  $('#gapLegend').hidden = true;
+  if (r.error) { svg.innerHTML = out + '<text class="g-msg" x="'+W/2+'" y="'+H/2+'" text-anchor="middle">Нет чертежа — проверьте ввод</text>'; return; }
+  out += r.ring ? drawRingTop(r, W, H) : drawArcTop(r, W, H);
+  svg.innerHTML = out;
+  applyHL();
+}
+/* общая отрисовка ломаной экрана: тело, светодиоды, стыки, стрелки */
+function drawBody(Tp, sc, center, toCenter, nArrows, seamCls){
+  const pts = Tp.pts.map(Tp.T), N = ledNormals(pts, center, toCenter);
+  let o = '<path class="g-body" d="'+pathOf(pts)+'"/>';
+  o += '<path class="g-led" data-d="circ" d="'+pathOf(pts.map((p,i)=>[p[0]+N[i][0]*4.5, p[1]+N[i][1]*4.5]))+'"/>';
+  o += '<g class="g-seam seams" data-d="'+(seamCls||'count')+'">';
+  pts.forEach((p,i)=>{ if (!Tp.seam[i]) return; const n = N[i]; o += '<line x1="'+(p[0]-n[0]*7).toFixed(1)+'" y1="'+(p[1]-n[1]*7).toFixed(1)+'" x2="'+(p[0]+n[0]*7).toFixed(1)+'" y2="'+(p[1]+n[1]*7).toFixed(1)+'"/>'; });
+  o += '</g>';
+  for (let i=0;i<nArrows;i++){
+    const idx = Math.round((pts.length-1)*(i+0.5)/nArrows), n = N[idx], p = pts[idx];
+    const bx = p[0]+n[0]*8.5, by = p[1]+n[1]*8.5, tip = [bx+n[0]*12, by+n[1]*12], px = -n[1], py = n[0];
+    o += '<path class="g-arrow" d="M'+tip[0].toFixed(1)+' '+tip[1].toFixed(1)+'L'+(bx+px*4.5).toFixed(1)+' '+(by+py*4.5).toFixed(1)+'L'+(bx-px*4.5).toFixed(1)+' '+(by-py*4.5).toFixed(1)+'Z"/>';
+  }
+  return o;
+}
+function drawArcTop(r, W, H){
+  const L = r.L, pad = 26, concave = r.dir==='concave', s = concave ? 1 : -1;
+  const pf = profile(r);
+  const cref = r.flat ? 0 : pf.pts.reduce((m,p)=>Math.max(m,p[1]), -Infinity);
+  let bx0 = Infinity, bx1 = -Infinity, by1 = 0;
+  pf.pts.forEach(p=>{ bx0 = Math.min(bx0,p[0]); bx1 = Math.max(bx1,p[0]); by1 = Math.max(by1, cref - p[1]); });
+  const bw = bx1 - bx0, bh = by1;
+  const scFix = 0.84*(W-2*pad)/L;
+  const scFit = Math.min((W-2*pad)/Math.max(bw,1), (H-2*pad-44)/Math.max(bh,1));
+  const sc = Math.max(scFix, Math.min(scFit, scFix*3));
+  const apexY = concave ? (H - bh*sc)/2 : (H + bh*sc)/2;
+  const T = p => [W/2 + p[0]*sc, apexY + s*(cref - p[1])*sc];
+  let o = '';
+  // самый крутой допустимый изгиб той же ширины
+  let ghost = null;
+  if (r.rigid) { if (r.nW*r.aMax <= 360 && r.alpha < r.aMax) ghost = profile(r, {alpha:r.aMax}); }
+  else if (L/r.Rmin < TAU) ghost = profile(r, {R:r.Rmin});
+  $('#ghostLegend').hidden = !ghost;
+  $('#ghostTxt').textContent = r.rigid ? 'замки на максимуме ('+deg(r.aMax)+')' : 'самый крутой допустимый изгиб';
+  if (ghost) { const gref = ghost.pts.reduce((m,p)=>Math.max(m,p[1]), -Infinity); o += '<path class="g-ghost" d="'+pathOf(ghost.pts.map(p=>[W/2 + p[0]*sc, apexY + s*(gref - p[1])*sc]))+'"/>'; }
+  if (r.flat) {
+    const y = apexY, x0 = W/2 - L/2*sc, x1 = W/2 + L/2*sc;
+    o += drawBody({pts:pf.pts, seam:pf.seam, T}, sc, [W/2, y + 1e6], true, 3);
+    o += '<g class="dim" data-d="chord"><path d="M'+x0.toFixed(1)+' '+(y+s*30)+'H'+x1.toFixed(1)+'"/>'+lbl(W/2, y+s*30, 'хорда '+nf(L,0)+' = ширина')+'</g>';
+    o += lbl(W/2, y-s*26, r.rigid ? 'ровный экран — 0° в замках' : 'плоский экран — R ∞');
+    return o + scaleBar(sc, H);
+  }
+  const R = r.R, th = r.theta;
+  const C = T([0,0]), e0 = T(pf.pts[0]), e1 = T(pf.pts[pf.pts.length-1]), apex = [W/2, apexY];
+  const cIn = C[1] > 4 && C[1] < H-4 && R*sc < 4*W;
+  {
+    let g = '<g class="dim" data-d="radius"><path d="M'+C[0].toFixed(1)+' '+C[1].toFixed(1)+'L'+e0[0].toFixed(1)+' '+e0[1].toFixed(1)+'M'+C[0].toFixed(1)+' '+C[1].toFixed(1)+'L'+e1[0].toFixed(1)+' '+e1[1].toFixed(1)+'"/>';
+    if (cIn) g += '<path class="ctr" d="M'+(C[0]-6)+' '+C[1]+'h12M'+C[0]+' '+(C[1]-6)+'v12"/>';
+    let tt = 0.5;
+    if (!cIn) { const lim = concave ? H - 30 : 30; tt = clamp((lim - e0[1])/(C[1]-e0[1]), 0.06, 0.5); }
+    const lx = e0[0] + (C[0]-e0[0])*tt, ly = e0[1] + (C[1]-e0[1])*tt;
+    const txt = 'R '+nf(R, R<1000?1:0)+(cIn?'':' → центр');
+    const anchor = lx - txt.length*7.3 - 16 < 4 ? 'start' : 'end';
+    g += lbl(anchor==='end' ? lx - 8 : lx + 8, ly, txt, anchor) + '</g>';
+    o += g;
+  }
+  if (cIn) {
+    const ar = 24, q0 = [C[0]+ar*Math.sin(-th/2), C[1]-s*ar*Math.cos(-th/2)], q1 = [C[0]+ar*Math.sin(th/2), C[1]-s*ar*Math.cos(th/2)];
+    const ly = th <= PI*0.8 ? [C[0], C[1]-s*44] : [C[0]-40, C[1]-s*32];
+    o += '<g class="dim" data-d="angle"><path class="solid" d="M'+q0[0].toFixed(1)+' '+q0[1].toFixed(1)+'A'+ar+' '+ar+' 0 '+(th>PI?1:0)+' '+(concave?1:0)+' '+q1[0].toFixed(1)+' '+q1[1].toFixed(1)+'"/>'+lbl(ly[0], ly[1], deg(th*180/PI))+'</g>';
+  } else {
+    o += '<g class="dim" data-d="angle">'+lbl(apex[0], apex[1]-s*24, 'дуга '+deg(th*180/PI))+'</g>';
+  }
+  if (th < TAU-1e-6) {
+    const cy = (e0[1]+e1[1])/2, half = Math.abs(e1[0]-e0[0])/2;
+    o += '<g class="dim" data-d="chord"><path d="M'+e0[0].toFixed(1)+' '+e0[1].toFixed(1)+'L'+e1[0].toFixed(1)+' '+e1[1].toFixed(1)+'"/>'+lbl(W/2 + Math.max(70, half*0.5), clamp(cy + s*16, 12, H-12), 'хорда '+nf(r.chord,0))+'</g>';
+    const cm = [W/2, cy], dpx = Math.abs(apex[1]-cm[1]);
+    if (dpx > 3) { const right = dpx >= 44; o += '<g class="dim" data-d="depth"><path class="solid" d="M'+cm[0]+' '+cm[1].toFixed(1)+'L'+apex[0]+' '+apex[1].toFixed(1)+'"/>'+lbl(apex[0] + (right?8:-8), (apex[1]+cm[1])/2, 'прогиб '+nf(r.depth,0), right?'start':'end')+'</g>'; }
+  }
+  o += drawBody({pts:pf.pts, seam:pf.seam, T}, sc, C, concave, 3, r.rigid ? 'alpha' : 'count');
+  return o + scaleBar(sc, H);
+}
+function drawRingTop(r, W, H){
+  const pad = 30, R = r.R, concave = r.dir==='concave';
+  let ghostR = r.rigid ? rigidR(r.lenA, r.aMax) : r.Rmin;
+  if (!dragging || !ringScaleD) ringScaleD = Math.max(2*R, 2*ghostR)*1.08;
+  const sc = (Math.min(W, H) - 2*pad - 40)/Math.max(ringScaleD, 2*R*1.02);
+  const cx = W/2, cy = H/2 - 4;
+  const T = p => [cx + p[0]*sc, cy + p[1]*sc];   // профиль по центру внизу, разрыв — вверху
+  $('#ghostLegend').hidden = false;
+  $('#ghostTxt').textContent = r.rigid ? 'самая узкая колонна ('+deg(r.aMax)+' в замках)' : 'самый крутой допустимый изгиб';
+  let o = '';
+  if (r.rigid) { const gp = profile(r, {alpha:r.aMax}); o += '<path class="g-ghost" d="'+pathOf(gp.pts.map(T))+'Z"/>'; }
+  else { const g = []; for (let i=0;i<=120;i++) g.push(T([r.Rmin*Math.sin(TAU*i/120), r.Rmin*Math.cos(TAU*i/120)])); o += '<path class="g-ghost" d="'+pathOf(g)+'"/>'; }
+  const xl = T([-R,0]), xr = T([R,0]);
+  o += '<g class="dim" data-d="diam"><path d="M'+xl[0].toFixed(1)+' '+cy+'L'+xr[0].toFixed(1)+' '+cy+'"/>'+lbl(cx, cy-14, 'Ø '+nf(r.Dref,1)+(r.s.ringRef==='core'&&r.t>0?' (колонна)':''))+'</g>';
+  const pf = profile(r);
+  // радиус — к ближайшему стыку в правом нижнем секторе
+  let rp = T([R*Math.sin(PI*0.25), R*Math.cos(PI*0.25)]);
+  if (r.rigid) { let best = null; pf.pts.forEach(p=>{ const a = Math.atan2(p[0], p[1]); if (best===null || Math.abs(a-PI*0.25) < Math.abs(best[0]-PI*0.25)) best = [a,p]; }); rp = T(best[1]); }
+  o += '<g class="dim" data-d="radius"><path d="M'+cx+' '+cy+'L'+rp[0].toFixed(1)+' '+rp[1].toFixed(1)+'"/><path class="ctr" d="M'+(cx-6)+' '+cy+'h12M'+cx+' '+(cy-6)+'v12"/>'+lbl(cx+(rp[0]-cx)*0.45-10, cy+(rp[1]-cy)*0.45+6, 'R '+nf(R,1), 'end')+'</g>';
+  if (r.closes) pf.pts.push(pf.pts[0]), pf.seam.push(true);
+  o += drawBody({pts:pf.pts, seam:pf.seam, T}, sc, [cx,cy], concave, 8, r.rigid ? 'alpha' : 'count');
+  if (!r.closes) {
+    const a = T(pf.pts[pf.pts.length-1]), b = T(pf.pts[0]);
+    if (r.rigid) o += '<path class="g-gap" d="M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+'L'+b[0].toFixed(1)+' '+b[1].toFixed(1)+'"/>';
+    else { const ga = r.gap/R, gp = []; for (let i=0;i<=24;i++){ const ang = PI - ga/2 + ga*i/24; gp.push(T([R*Math.sin(ang), R*Math.cos(ang)])); } o += '<path class="g-gap" d="'+pathOf(gp)+'"/>'; }
+    const lp = T([0, -R - 30/sc]); o += critLbl(lp[0], Math.max(12, lp[1]), (r.rigid ? 'разрыв ' : 'щель ')+nf(r.gap,0)+' мм');
+    $('#gapLegend').hidden = false; $('#gapTxt').textContent = r.rigid ? 'разрыв' : 'щель';
+  }
+  const by = Math.min(H - 34, cy + R*sc + 26);
+  const cap = r.rigid ? (r.closes ? nMod(r.nUse)+' по '+deg(r.alpha)+' — круг замыкается' : nMod(r.nUse)+' по '+deg(r.alpha)+' + разрыв '+nf(r.gap,0)+' мм')
+                      : (r.closes ? nMod(r.nUse)+' по кругу — стык сходится' : nMod(r.nUse)+' + щель '+nf(r.gap,0)+' мм');
+  o += '<text class="g-lbl" x="'+cx+'" y="'+by+'" text-anchor="middle">'+esc(cap)+'</text>';
+  return o + scaleBar(sc, H);
+}
+
+/* ---------- 3D ---------- */
+function tok(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function hex(c){ c = c.replace('#',''); if (c.length===3) c = c.split('').map(x=>x+x).join(''); const n = parseInt(c,16); return [(n>>16)&255,(n>>8)&255,n&255]; }
+const mix = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
+const rgb = (c,a=1) => 'rgba('+c.map(v=>Math.round(clamp(v,0,255))).join(',')+','+a+')';
+const view = { yaw:-0.55, pitch:0.36, user:false };
+function autoYaw(r){ if (!r || r.error) return -0.55; if (r.ring) return r.closes ? -0.35 : (r.dir==='concave' ? -0.5 : PI - 0.5); return -0.55; }
+function roundRect(ctx, x, y, w, h, rr){ ctx.beginPath(); ctx.moveTo(x+rr,y); ctx.arcTo(x+w,y,x+w,y+h,rr); ctx.arcTo(x+w,y+h,x,y+h,rr); ctx.arcTo(x,y+h,x,y,rr); ctx.arcTo(x,y,x+w,y,rr); ctx.closePath(); }
+function draw3D(r){
+  const cv = $('#v3d'); const W = Math.max(280, cv.clientWidth || 600); const H = Math.round(clamp(W*0.66, 250, 430));
+  cv.style.height = H+'px'; const dpr = Math.min(2, window.devicePixelRatio||1);
+  if (cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)) { cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = tok('--panel-2'); ctx.fillRect(0,0,W,H);
+  const dimsEl = $('#dims3d');
+  if (!r || r.error) { ctx.fillStyle = tok('--ink-3'); ctx.font = '13px '+tok('--font-body'); ctx.textAlign = 'center'; ctx.fillText('Нет модели — проверьте ввод', W/2, H/2); dimsEl.textContent = ''; return; }
+  const lenH = r.lenH, Hs = r.s.height>0 ? r.s.height : lenH, concave = r.dir==='concave';
+  const gapTxt = (r.rigid ? 'разрыв ' : 'щель ')+nf(r.gap,0)+' мм';
+  dimsEl.textContent = r.ring ? 'Ø '+nf(2*r.R,0)+' × '+nf(Hs,0)+' мм · '+(r.closes ? nMod(r.nUse) : nMod(r.nUse)+' + '+gapTxt) : nf(r.L,0)+' × '+nf(Hs,0)+' мм · '+nMod(r.nW)+' × '+nMod(r.nH);
+  const pf = profile(r);
+  if (pf.pts.length < 2) return;
+  // профиль: x — вбок, c — к вершине; в мире: вогнутый за центром (z = −c), выпуклый перед ним (z = c)
+  const W3 = pf.pts.map(p=>[p[0], concave ? -p[1] : p[1]]);
+  let cx = 0, cz = 0, span;
+  if (r.ring) span = Math.max(2*r.R, Hs);
+  else { let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity; W3.forEach(p=>{ a=Math.min(a,p[0]); b=Math.max(b,p[0]); c=Math.min(c,p[1]); d=Math.max(d,p[1]); }); cx=(a+b)/2; cz=(c+d)/2; span = Math.max(b-a, d-c, Hs); }
+  const centerW = r.flat ? null : [0,0];
+  const cyw = Math.cos(view.yaw), syw = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+  const dist = span*2.6;
+  const tr = (x,y,z) => { x-=cx; y-=Hs/2; z-=cz; const x1 = x*cyw + z*syw, z1 = -x*syw + z*cyw; return [x1, y*cp - z1*sp, y*sp + z1*cp]; };
+  const trN = (nx,nz) => { const x1 = nx*cyw + nz*syw, z1 = -nx*syw + nz*cyw; return [x1, -z1*sp, z1*cp]; };
+  const pr = p => { const d = dist - p[2]; return [p[0]/d, -p[1]/d]; };
+  const rows = []; for (let k=1; k*lenH < Hs-0.5; k++) rows.push(k*lenH);
+  const light = (()=>{ const v=[-0.35,0.55,0.75]; const n=Math.hypot(...v); return v.map(x=>x/n); })();
+  const quads = []; let bx0=Infinity,by0=Infinity,bx1=-Infinity,by1=-Infinity;
+  const grow = p => { bx0=Math.min(bx0,p[0]); by0=Math.min(by0,p[1]); bx1=Math.max(bx1,p[0]); by1=Math.max(by1,p[1]); };
+  if (r.ring) { for (let i=0;i<=32;i++){ const a = TAU*i/32; [0,Hs].forEach(y=>grow(pr(tr(r.R*Math.sin(a), y, r.R*Math.cos(a))))); } }
+  const segCount = W3.length-1;
+  for (let i=0;i<segCount;i++){
+    const a = W3[i], b = W3[i+1];
+    // нормаль сегмента со стороны светодиодов
+    let nx = -(b[1]-a[1]), nz = b[0]-a[0]; const l = Math.hypot(nx,nz)||1; nx/=l; nz/=l;
+    if (centerW) { const mx = (a[0]+b[0])/2, mz = (a[1]+b[1])/2, dot = (centerW[0]-mx)*nx + (centerW[1]-mz)*nz; if ((dot>0) !== concave) { nx=-nx; nz=-nz; } }
+    else if (nz < 0) { nx=-nx; nz=-nz; }
+    const c3 = [tr(a[0],0,a[1]), tr(b[0],0,b[1]), tr(b[0],Hs,b[1]), tr(a[0],Hs,a[1])];
+    const n = trN(nx, nz);
+    const mid = c3.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4,s[2]+p[2]/4],[0,0,0]);
+    const toCam = [-mid[0], -mid[1], dist - mid[2]];
+    const front = n[0]*toCam[0] + n[1]*toCam[1] + n[2]*toCam[2] > 0;
+    const nn = front ? n : n.map(v=>-v);
+    const lam = Math.max(0, nn[0]*light[0] + nn[1]*light[1] + nn[2]*light[2]);
+    const p2 = c3.map(pr); p2.forEach(grow);
+    const rowPts = rows.map(y=>[pr(tr(a[0],y,a[1])), pr(tr(b[0],y,b[1]))]);
+    quads.push({p2, z:mid[2], front, lam, sl: pf.seam[i], sr: pf.seam[i+1], partial: pf.part[i], gl: r.ring && !r.closes && i===0, gr: r.ring && !r.closes && i===segCount-1, rowPts});
+  }
+  quads.sort((q1,q2)=>q1.z-q2.z);
+  const pad = 24, s = Math.min((W-2*pad)/(bx1-bx0), (H-2*pad-16)/(by1-by0));
+  const ox = W/2 - (bx0+bx1)/2*s, oy = H/2 + 8 - (by0+by1)/2*s;
+  const X = p => [ox + p[0]*s, oy + p[1]*s];
+  const accent = hex(tok('--accent')), bodyC = hex(tok('--body')), warnC = hex(tok('--warn')), critC = hex(tok('--crit')), dark = [8,12,22];
+  const face = r.bend==='crit' ? mix(accent, critC, 0.7) : r.bend==='warn' ? mix(accent, warnC, 0.5) : accent;
+  quads.forEach(q=>{
+    const pts = q.p2.map(X);
+    const k = q.front ? 0.32 + 0.68*q.lam : 0.55 + 0.35*q.lam;
+    const base = q.front ? (q.partial ? mix(face, warnC, 0.65) : face) : bodyC;
+    const col = mix(dark, base, k);
+    ctx.beginPath(); pts.forEach((p,i)=> i ? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1])); ctx.closePath();
+    ctx.fillStyle = rgb(col); ctx.strokeStyle = rgb(col); ctx.lineWidth = 0.8; ctx.fill(); ctx.stroke();
+    ctx.lineWidth = r.rigid ? 1.4 : 1; ctx.strokeStyle = q.front ? 'rgba(255,255,255,0.32)' : 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    if (q.sl) { ctx.moveTo(pts[0][0],pts[0][1]); ctx.lineTo(pts[3][0],pts[3][1]); }
+    if (q.sr) { ctx.moveTo(pts[1][0],pts[1][1]); ctx.lineTo(pts[2][0],pts[2][1]); }
+    q.rowPts.forEach(([a,b])=>{ const A=X(a), B=X(b); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); });
+    ctx.stroke();
+    ctx.lineWidth = 1; ctx.strokeStyle = q.front ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.3)';
+    ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]); ctx.lineTo(pts[1][0],pts[1][1]); ctx.moveTo(pts[3][0],pts[3][1]); ctx.lineTo(pts[2][0],pts[2][1]); ctx.stroke();
+    if (q.gl || q.gr) {
+      ctx.strokeStyle = rgb(critC); ctx.lineWidth = 3; ctx.beginPath();
+      const e = q.gl ? [pts[0],pts[3]] : [pts[1],pts[2]]; ctx.moveTo(e[0][0],e[0][1]); ctx.lineTo(e[1][0],e[1][1]); ctx.stroke();
+    }
+  });
+  if (r.ring && !r.closes) {
+    const g = concave ? [0, r.R] : [0, -r.R];
+    const p = X(pr(tr(g[0], Hs + span*0.05, g[1])));
+    ctx.font = '600 12px '+tok('--font-mono'); const tw = ctx.measureText(gapTxt).width + 16;
+    const lx = clamp(p[0], tw/2+4, W-tw/2-4), ly = clamp(p[1], 14, H-14);
+    ctx.fillStyle = rgb(critC); roundRect(ctx, lx-tw/2, ly-11, tw, 22, 11); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(gapTxt, lx, ly+0.5);
+  }
+}
+(function(){
+  const cv = $('#v3d'); let drag = null;
+  cv.addEventListener('pointerdown', e=>{ drag = {x:e.clientX, y:e.clientY, yaw:view.yaw, pitch:view.pitch}; cv.classList.add('drag'); try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+  cv.addEventListener('pointermove', e=>{ if (!drag) return; view.user = true; view.yaw = drag.yaw + (e.clientX-drag.x)*0.01; if (e.pointerType==='mouse') view.pitch = clamp(drag.pitch + (e.clientY-drag.y)*0.006, -0.15, 1.25); draw3D(last); });
+  const end = ()=>{ drag = null; cv.classList.remove('drag'); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('dblclick', resetView);
+})();
+function resetView(){ view.user = false; view.pitch = 0.36; view.yaw = autoYaw(last); draw3D(last); }
+$('#reset3d').addEventListener('click', resetView);
+
+/* ---------- таблицы ---------- */
+function renderTable(r){
+  const tb = $('#tbody'), tc = $('#tbodyCab');
+  if (!tb.dataset.built) {
+    MODS.forEach(m=>{
+      const tr = document.createElement('tr'); tr.dataset.id = m.id;
+      [ENV[m.env], 'P'+m.pitch.replace('.',','), m.w+'×'+m.h, m.aIn+'°', nf(m.rIn,2), m.nIn, m.aOut+'°', nf(m.rOut,2), m.nOut].forEach((c,i)=>{ const td = document.createElement('td'); td.textContent = c; if (i===4) td.dataset.k='in'; if (i===7) td.dataset.k='out'; tr.append(td); });
+      tr.addEventListener('click', ()=>{ state.preset = m.id; state.ringTarget = null; schedule(true); });
+      tb.append(tr);
+    });
+    CABS.forEach(c=>{
+      const tr = document.createElement('tr'); tr.dataset.id = c.id; let cells;
+      if (c.kind==='rigid') { const R = rigidR(500, c.aMax), N = Math.round(360/c.aMax); cells = ['Жёсткий, замки до '+c.aMax+'°', 'угол в замках, шаг 2,5°, в обе стороны', c.aMax+'° между кабинетами', 'R '+nf(R,0)+' мм по стыкам', N+' шт · Ø '+nf(2*R,0)+' мм']; }
+      else { const N = Math.ceil(TAU*c.rIn/500 - 0.01); cells = ['Гибкий', 'гнётся полотно, в обе стороны', c.aDeg+'° на кабинет', 'R '+nf(c.rIn,0)+' мм', N+' шт · Ø '+nf(N*500/PI,0)+' мм']; }
+      cells.forEach(t=>{ const td = document.createElement('td'); td.textContent = t; tr.append(td); });
+      tr.addEventListener('click', ()=>{ state.preset = c.id; state.ringTarget = null; schedule(true); });
+      tc.append(tr);
+    });
+    tb.dataset.built = '1';
+  }
+  tb.querySelectorAll('tr').forEach(tr=>{ const sel = tr.dataset.id===state.preset; tr.classList.toggle('sel', sel); tr.querySelectorAll('td[data-k]').forEach(td=>td.classList.toggle('hot', sel && ((td.dataset.k==='in')===(r.dir==='concave')))); });
+  tc.querySelectorAll('tr').forEach(tr=>tr.classList.toggle('sel', tr.dataset.id===state.preset));
+}
+
+/* ---------- мобильная плашка, копирование ---------- */
+function renderMini(r){
+  let t;
+  if (r.error) t = 'Проверьте ввод';
+  else if (r.ring) t = 'Ø '+nf(r.Dref,0)+' · '+(r.closes ? nMod(r.nUse) : (r.rigid?'разрыв ':'щель ')+nf(r.gap,0)+' мм');
+  else if (r.rigid) t = deg(r.alpha)+' в замках · R '+(r.flat?'∞':mm(r.R));
+  else t = r.flat ? 'плоский' : deg(r.theta*180/PI)+' · R '+mm(r.R);
+  $('#mini').innerHTML = '<span class="badge" data-s="'+r.status+'">'+ICON[r.status]+VERDICT[r.status]+'</span><span class="t">'+esc(t)+'</span><span class="go" aria-hidden="true">↓</span>';
+}
+$('#mini').addEventListener('click', ()=>{ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; $('#verdict').scrollIntoView({behavior: reduce?'auto':'smooth', block:'start'}); });
+try { new IntersectionObserver(es=>{ es.forEach(e=>{ $('#mini').hidden = e.isIntersecting || e.boundingClientRect.top < 0; }); }).observe($('#verdict')); } catch(e){}
+
+function summary(r){
+  if (r.error) return 'Ошибка ввода: '+r.error;
+  const L = [], what = r.e.cab ? 'кабинеты 500×500 ('+r.e.short+')' : 'модули '+nf(r.e.w,0)+'×'+nf(r.e.h,0)+' '+elemName(r.e);
+  if (r.ring) {
+    L.push((r.dir==='convex' ? 'Колонна' : 'Круглый зал (экран внутри)')+': Ø '+mm(r.Dref,1)+(r.s.ringRef==='core'?' по колонне':(r.rigid?' по углам':' по экрану'))+', высота '+mm(r.s.height,0)+', '+what);
+    if (r.rigid) L.push(deg(r.alpha)+' в замках → '+(r.closes ? nMod(r.nUse)+' по кругу, круг замыкается' : nMod(r.nUse)+' + разрыв '+mm(r.gap))+'; по граням Ø '+mm(2*r.Rface,1));
+    else { L.push('Длина по кругу '+mm(r.L)+' = '+nMod(r.nW)+(r.closes ? ' — стык сходится' : ' → '+nMod(r.nUse)+' + щель '+mm(r.gap))); L.push('Радиус по экрану '+mm(r.R)+', '+deg(r.degPerMod)+' на '+UW[0]+' (можно до '+deg(r.degMax)+')'); }
+  } else {
+    L.push('Экран-дуга '+mm(r.L,0)+' × '+mm(r.s.height,0)+' ('+nMod(r.nW)+' × '+nMod(r.nH)+'), '+what+', '+DIR_TXT[r.dir]);
+    if (r.rigid) L.push(r.flat ? 'Кабинеты ровно, 0° в замках' : deg(r.alpha)+' в замках, дуга '+deg(r.theta*180/PI)+', радиус по стыкам '+mm(r.R)+', хорда '+mm(r.chord,0)+', прогиб '+mm(r.depth,0));
+    else L.push(r.flat ? 'Изгиба нет — экран плоский' : 'Угол дуги '+deg(r.theta*180/PI)+', радиус '+mm(r.R)+', хорда '+mm(r.chord,0)+', прогиб '+mm(r.depth,0));
+  }
+  L.push('');
+  r.checks.filter(c=>c.s!=='info').forEach(c=>L.push((c.s==='ok'?'✓ ':c.s==='warn'?'! ':'✗ ')+c.title+' — '+c.text.replace(/:$/,'.')));
+  return L.join('\n');
+}
+function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(()=>{ el.hidden = true; }, 2200); }
+$('#copyBtn').addEventListener('click', ()=>{
+  const text = summary(last), fb = $('#copyFallback');
+  const fallback = ()=>{ fb.value = text; fb.hidden = false; fb.focus(); fb.select(); toast('Не удалось скопировать — текст выделен, нажмите Ctrl+C'); };
+  try { navigator.clipboard.writeText(text).then(()=>{ fb.hidden = true; toast('Расчёт скопирован'); }, fallback); } catch(e){ fallback(); }
+});
+
+/* ---------- рендер ---------- */
+let pending = false;
+function schedule(){ if (pending) return; pending = true; requestAnimationFrame(()=>{ pending = false; render(); }); }
+function render(){
+  const r = compute(state); last = r;
+  const key = tilesKeyOf(r);
+  if (tilesKey !== key) buildTiles(key);
+  if (!view.user) view.yaw = autoYaw(r);
+  syncRail(r); renderSpec(r); renderVerdict(r); updateTiles(r); updateSlider(r);
+  drawTop(r); draw3D(r); renderTable(r); renderMini(r); save();
+}
+render();
+try { new ResizeObserver(()=>{ if (last){ drawTop(last); draw3D(last); updateSlider(last); } }).observe($('.bendcard')); } catch(e){ window.addEventListener('resize', ()=>{ drawTop(last); draw3D(last); }); }
+const rerender = ()=>{ if (last) draw3D(last); };
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rerender); } catch(e){}
+try { new MutationObserver(rerender).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']}); } catch(e){}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ if (last) drawTop(last); });
+window.__bend = { compute, state:()=>state, set:o=>{ Object.assign(state,o); view.user=false; render(); }, last:()=>last, hl:setHL, closeOpts };
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Калькулятор светодиодных экранов</title>
+    <meta
+      name="description"
+      content="Размер, разрешение, плоский экран, дуга или колонна с проверкой изгиба, приёмные карты и порты, подбор контроллеров, 3D и итог для клиента."
+    />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <a class="home" href="../index.html">← Все инструменты</a>
+        <h1>Калькулятор светодиодных экранов</h1>
+        <p>Размер, разрешение, форма экрана (плоский, дуга, колонна), коммутация и подбор контроллеров</p>
+      </header>
+
+      <div class="scenebar">
+        <div class="seg modeswitch" role="group" aria-label="Режим калькулятора">
+          <button type="button" id="modeSingle" aria-pressed="true">Один экран</button>
+          <button type="button" id="sceneToggle" aria-pressed="false">🎬 Сцена — продвинутый режим</button>
+        </div>
+        <span class="hint">Центр, кулисы, колонны на одном контроллере: общий итог, холст, 3D и пиксельная карта.</span>
+      </div>
+      <section class="scene" id="sceneSec" hidden aria-label="Сцена">
+        <div class="schead">
+          <div class="sctitle">
+            <h2>Сцена</h2>
+            <input
+              id="scTitle"
+              maxlength="80"
+              placeholder="Проект / клиент (для PDF)"
+              autocomplete="off"
+              aria-label="Название проекта"
+            />
+            <select id="scTpl" aria-label="Шаблон сцены">
+              <option value="">Шаблон…</option>
+              <option value="wings">Центр + 2 кулисы</option>
+              <option value="cols">Центр + 2 колонны</option>
+              <option value="wingscols">Центр + 2 кулисы + 2 колонны</option>
+            </select>
+          </div>
+          <div class="scbtns">
+            <button type="button" class="btn" id="scAdd">+ Экран</button>
+            <button type="button" class="btn" id="scDup">Копия</button>
+            <button
+              type="button"
+              class="btn"
+              id="scMirror"
+              title="Копия на другую сторону сцены, например вторая кулиса"
+            >
+              Зеркальная копия
+            </button>
+            <button type="button" class="btn" id="scDel">Удалить</button>
+            <button type="button" class="btn" id="scLink">🔗 Ссылка на сцену</button>
+            <button type="button" class="btn" id="scSave">💾 Файл</button>
+            <label class="btn scfile"
+              >📂 Открыть<input type="file" id="scOpen" accept=".json,application/json"
+            /></label>
+            <button type="button" class="btn" id="scClear" title="Начать сцену с чистого листа">🧹 Очистить</button>
+            <select
+              class="btn"
+              id="scPrev"
+              hidden
+              aria-label="Открыть прошлую сцену"
+              style="height: auto; max-width: 260px"
+            ></select>
+            <button
+              type="button"
+              class="btn"
+              id="scPdf"
+              title="Спецификация сцены для клиента: таблицы, холст, 3D — через печать в PDF"
+            >
+              📄 PDF для клиента
+            </button>
+          </div>
+        </div>
+        <div class="sccount">
+          <span>Экранов в сцене</span>
+          <button type="button" class="btn" id="scCntMinus" aria-label="Убрать экран">−</button>
+          <input
+            id="scCount"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="20"
+            step="1"
+            aria-label="Количество экранов"
+          />
+          <button type="button" class="btn" id="scCntPlus" aria-label="Добавить экран">+</button>
+        </div>
+        <div class="sctabs" id="scTabs" role="group" aria-label="Экраны сцены"></div>
+        <div class="sctable-wrap">
+          <table class="sctable" aria-label="Параметры экранов">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Название</th>
+                <th>Модуль и кабинет</th>
+                <th>Ширина, мм</th>
+                <th>Высота, мм</th>
+                <th>Разрешение экрана, px</th>
+                <th>Порты</th>
+                <th>Свой контент</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="scRows"></tbody>
+          </table>
+        </div>
+        <div class="scgrid">
+          <div>
+            <div class="scbox">
+              <h3><i id="scActiveSw"></i>Активный экран — настраивается в калькуляторе ниже</h3>
+              <label><span>Название</span><input id="scName" maxlength="60" autocomplete="off" /></label>
+              <div class="scpos">
+                <label><span>Центр по X, мм</span><input id="scPos_x" inputmode="decimal" /></label>
+                <label><span>Низ над полом, мм</span><input id="scPos_y" inputmode="decimal" /></label>
+                <label><span>Вперёд / назад Z, мм</span><input id="scPos_z" inputmode="decimal" /></label>
+                <label><span>Поворот, °</span><input id="scPos_yaw" inputmode="decimal" /></label>
+              </div>
+              <label class="sclock"
+                ><input type="checkbox" id="scLock" /> Закрепить на холсте (оптимизатор не двигает)</label
+              >
+              <label style="margin-top: 8px"
+                ><span>Контроллер</span
+                ><select id="scCtlSel"></select
+              ></label>
+              <div class="scbtns" style="margin-top: 8px">
+                <button type="button" class="btn" id="scLine">Расставить в линию</button>
+              </div>
+            </div>
+            <div class="scbox">
+              <h3>Итог по сцене</h3>
+              <dl class="sctotals" id="scTotals"></dl>
+              <div id="scWarn"></div>
+            </div>
+            <div class="scbox">
+              <h3>Контроллеры сцены</h3>
+              <label
+                ><span>Модель</span
+                ><select id="scModel"></select
+              ></label>
+              <label
+                class="sclock"
+                title="Порт идёт по картам одного экрана и через перемычку на соседний — если общий прямоугольник на холсте не больше предела порта"
+                ><input type="checkbox" id="scJoint" checked /> Общая змейка: порт может переходить с экрана на экран
+                (перемычка до 15 м)</label
+              >
+              <label class="sclock"><input type="checkbox" id="scReserve" /> Запас 10 % на порт</label>
+              <div class="scunits" id="scUnits"></div>
+            </div>
+            <details class="scbox">
+              <summary style="cursor: pointer; font-size: 0.875rem; font-weight: 600">
+                Хватит ли одного контроллера — все модели
+              </summary>
+              <ul class="scctrl" id="scCtrl" style="margin-top: 8px"></ul>
+            </details>
+          </div>
+          <div class="scview">
+            <div class="scbar">
+              <div class="viewbar" id="scTabsView" role="group" aria-label="Вид сцены">
+                <button type="button" data-v="canvas" aria-pressed="true">Холст</button>
+                <button type="button" data-v="3d" aria-pressed="false">3D сцены</button>
+              </div>
+              <span id="scCanvasTools" class="scbar" style="margin: 0">
+                <label>Вход<select id="scInput"></select></label>
+                <span class="scopt">
+                  <select id="scOptMode" aria-label="Критерий оптимизации">
+                    <option value="area">минимум площади</option>
+                    <option value="width">минимум ширины</option>
+                    <option value="height">минимум высоты</option>
+                    <option value="balanced">баланс 16:9</option>
+                  </select>
+                  <input
+                    id="scOptW"
+                    inputmode="numeric"
+                    placeholder="макс. Ш"
+                    aria-label="Максимальная ширина холста, px"
+                  />
+                  <input
+                    id="scOptH"
+                    inputmode="numeric"
+                    placeholder="макс. В"
+                    aria-label="Максимальная высота холста, px"
+                  />
+                  <button
+                    type="button"
+                    class="btn"
+                    id="scPack"
+                    title="Перебирает раскладки и выбирает лучшую; закреплённые экраны остаются на месте"
+                  >
+                    ⚡ Оптимизировать
+                  </button>
+                  <button type="button" class="btn" id="scUndo" hidden>↶ Вернуть</button>
+                </span>
+              </span>
+              <span id="sc3dTools" class="scbar" style="margin: 0" hidden>
+                <button
+                  type="button"
+                  class="btn"
+                  id="scMapBtn"
+                  aria-pressed="true"
+                  title="Зоны карт по портам, номера портов контроллеров, кабели с бегущим сигналом"
+                >
+                  Сетка и порты
+                </button>
+                <button type="button" class="btn" id="scBackBtn" title="Повернуть сцену задом — как при монтаже">
+                  Вид сзади
+                </button>
+                <span class="hint" style="font-size: 0.8125rem; color: var(--muted)"
+                  >ЛКМ — вращение, ПКМ — перемещение, колесо — масштаб, двойной клик — сброс</span
+                >
+              </span>
+              <button
+                type="button"
+                class="btn"
+                id="scPng"
+                title="Картинка холста в реальном разрешении для дизайнеров контента"
+              >
+                🖼 Пиксельная карта PNG
+              </button>
+              <label
+                class="btn scfile"
+                title="Слой контента на холсте: каждый экран покажет свой кусок. Можно выбрать несколько файлов"
+                >＋ Контент<input type="file" id="scMedia" accept="image/*,video/*" multiple
+              /></label>
+              <span id="scTransport" class="scbar" style="margin: 0" hidden>
+                <button type="button" class="btn" id="scPlay" title="Пауза всех видео">⏸</button>
+                <button type="button" class="btn" id="scRestart" title="Все видео с начала — синхронно">⟲</button>
+              </span>
+              <button type="button" class="btn" id="scMediaOff" hidden>Убрать весь контент</button>
+            </div>
+            <div class="scsize">
+              <span>Двигаем на холсте:</span>
+              <div class="viewbar" id="scEditSeg" role="group" aria-label="Что двигаем на холсте">
+                <button type="button" data-v="screens" aria-pressed="true">Экраны</button>
+                <button type="button" data-v="content" aria-pressed="false">Контент</button>
+              </div>
+            </div>
+            <div class="clbar" id="scClipBar" hidden>
+              <div class="row">
+                <label class="btn scfile"
+                  >＋ Добавить слой<input type="file" id="scClipAdd" accept="image/*,video/*" multiple
+                /></label>
+                <span
+                  >Слои контента — сверху верхний. Тяните слой за середину или за ручки; Shift — пропорции, Alt — от
+                  центра.</span
+                >
+              </div>
+              <div class="cllist" id="scClipList"></div>
+              <div class="row" id="scClipFields" hidden>
+                X <input id="clX" inputmode="numeric" aria-label="X слоя" /> Y
+                <input id="clY" inputmode="numeric" aria-label="Y слоя" /> Ш
+                <input id="clW" inputmode="numeric" aria-label="Ширина слоя" /> В
+                <input id="clH" inputmode="numeric" aria-label="Высота слоя" />
+                <button type="button" class="btn" id="clFitC" title="Целиком во вход, пропорции сохранены">
+                  Вписать
+                </button>
+                <button type="button" class="btn" id="clFitV" title="Заполнить вход, лишнее за краем">Заполнить</button>
+                <button type="button" class="btn" id="clFitS" title="Растянуть на вход">Растянуть</button>
+                <button type="button" class="btn" id="clFit1" title="Размер как у файла">1:1</button>
+                <span id="clInfo"></span>
+              </div>
+            </div>
+            <div class="scsize" id="scSizeBar">
+              <span id="scSizeName">Активный экран на холсте:</span>
+              X <input id="scCvX" inputmode="numeric" aria-label="X на холсте, px" /> Y
+              <input id="scCvY" inputmode="numeric" aria-label="Y на холсте, px" /> слой Ш
+              <input id="scPxW" inputmode="numeric" aria-label="Ширина слоя, px" /> В
+              <input id="scPxH" inputmode="numeric" aria-label="Высота слоя, px" />
+              <button
+                type="button"
+                class="btn"
+                id="scLay11"
+                title="Слой = родное разрешение экрана, без масштаба"
+                style="padding: 4px 10px"
+              >
+                1:1
+              </button>
+              <span id="scStepHint"></span>
+            </div>
+            <canvas
+              id="scHolst"
+              aria-label="Холст: раскладка экранов в пикселях, перетаскивайте экраны, тяните за край активного экрана, чтобы изменить размер"
+            ></canvas>
+            <canvas
+              id="sc3d"
+              hidden
+              aria-label="3D сцены: левая кнопка мыши вращает, правая перемещает камеру, колесо масштабирует"
+            ></canvas>
+            <p class="hint" style="font-size: 0.8125rem; color: var(--muted); margin: 8px 0 0">
+              На холсте экраны перетаскиваются и примагничиваются к краям друг друга. Клик по экрану делает его
+              активным; у активного тяните за любую из 8 ручек (углы и стороны) — меняется размер слоя на холсте, как в
+              Resolume: экран масштабирует свой кусок контента, а его физический размер не меняется. Shift — сохранить
+              пропорции, Alt — от центра, «1:1» — без масштаба. Размер самого экрана — в таблице выше.
+            </p>
+            <div class="scbox" style="margin-top: 12px">
+              <h3>
+                Итог сцены для клиента
+                <button
+                  type="button"
+                  class="btn"
+                  id="scCopy"
+                  style="margin-left: auto; padding: 4px 10px; font-size: 0.8125rem"
+                >
+                  Копировать
+                </button>
+              </h3>
+              <textarea class="scsum" id="scSum" readonly></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="scedit" id="scEdit" hidden></div>
+      <div class="layout">
+        <section class="controls" aria-label="Параметры экрана">
+          <div class="presets" aria-label="Быстрые примеры">
+            <span>Примеры:</span>
+            <button type="button" class="pbtn" data-preset="fhd">Экран 3,2×1,6 м (Q1.53)</button>
+            <button type="button" class="pbtn" data-preset="stage">Сцена 5×2,5 м (кабинеты)</button>
+            <button type="button" class="pbtn" data-preset="arc">Дуга 4,8×1,92 м</button>
+            <button type="button" class="pbtn" data-preset="ring">Колонна Ø 1,53 м</button>
+          </div>
+          <div class="kindbox">
+            <span class="kindlbl" id="kindLbl">Из чего экран</span>
+            <div class="seg kindseg" id="kindSeg" role="group" aria-labelledby="kindLbl">
+              <button type="button" data-v="std" aria-pressed="true">
+                Обычный<small>модули и кабинеты, плоский</small>
+              </button>
+              <button type="button" data-v="soft" aria-pressed="false">
+                Гибкие модули<small>R 320×160, гнутся сами</small>
+              </button>
+              <button type="button" data-v="lock" aria-pressed="false">
+                Кабинет на замках<small>500×500, замки 10° или 15°</small>
+              </button>
+              <button type="button" data-v="flexcab" aria-pressed="false">
+                Гибкий кабинет<small>500×500, полотно до 22°</small>
+              </button>
+            </div>
+          </div>
+          <div class="selects">
+            <label id="modLbl"
+              ><span id="modLblT">Модуль</span
+              ><select id="module"></select
+            ></label>
+            <div class="segwrap" id="orientBox">
+              <span id="orientLbl">Положение модуля</span>
+              <div class="seg" id="orientSeg" role="group" aria-labelledby="orientLbl">
+                <button type="button" data-v="0" aria-pressed="true" title="Горизонтально (стандартное положение)">Гориз. ▭</button>
+                <button type="button" data-v="1" aria-pressed="false" title="Вертикально (поворот на 90°)">Верт. ▯</button>
+              </div>
+            </div>
+            <label id="cabLbl"
+              ><span>Кабинет</span
+              ><select id="cabinet"></select
+            ></label>
+            <div class="segwrap lockbox" id="lockBox" hidden>
+              <span id="lockLbl">Замки до</span>
+              <div class="seg" id="lockSeg" role="group" aria-labelledby="lockLbl">
+                <button type="button" data-v="cab10" aria-pressed="true">10°</button
+                ><button type="button" data-v="cab15" aria-pressed="false">15°</button>
+              </div>
+            </div>
+            <div class="fixedcab" id="flexBox" hidden>
+              <span>Кабинет</span><b>500×500, разрешение зависит от шага пикселя, полотно до 22°</b>
+            </div>
+          </div>
+          <p class="spec" id="spec"></p>
+
+          <fieldset class="group" id="groupMm">
+            <legend>Размер экрана <span class="tag">исходные</span></legend>
+            <div class="pair">
+              <label><span>Ширина, мм</span><input id="mmW" inputmode="decimal" autocomplete="off" /></label>
+              <span class="x" aria-hidden="true">×</span>
+              <label><span>Высота, мм</span><input id="mmH" inputmode="decimal" autocomplete="off" /></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="group" id="groupMod">
+            <legend>Количество модулей <span class="tag">исходные</span></legend>
+            <div class="pair">
+              <label><span>По ширине</span><input id="modX" inputmode="numeric" autocomplete="off" /></label>
+              <span class="x" aria-hidden="true">×</span>
+              <label><span>По высоте</span><input id="modY" inputmode="numeric" autocomplete="off" /></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="group" id="groupPx">
+            <legend>Разрешение <span class="tag">исходные</span></legend>
+            <div class="pair">
+              <label><span>Ширина, px</span><input id="pxW" inputmode="numeric" autocomplete="off" /></label>
+              <span class="x" aria-hidden="true">×</span>
+              <label><span>Высота, px</span><input id="pxH" inputmode="numeric" autocomplete="off" /></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="group" id="groupShape" hidden>
+            <legend>Форма экрана</legend>
+            <p class="hint kspec" id="bendSpec"></p>
+            <div class="custom" id="customBox" hidden>
+              <label><span>R мин внутрь, мм</span><input id="crIn" inputmode="decimal" autocomplete="off" /></label>
+              <label><span>R мин наружу, мм</span><input id="crOut" inputmode="decimal" autocomplete="off" /></label>
+            </div>
+            <div class="seg shapeseg" id="shapeSeg" role="group" aria-label="Форма экрана">
+              <button type="button" data-v="flat" aria-pressed="true">
+                <svg viewBox="0 0 40 24" fill="none" aria-hidden="true">
+                  <path d="M4 11 H36" stroke="currentColor" stroke-width="5" opacity=".35" />
+                  <path d="M4 16 H36" stroke="var(--accent)" stroke-width="2" /></svg
+                >Плоский
+              </button>
+              <button type="button" data-v="arc" aria-pressed="false">
+                <svg viewBox="0 0 40 24" fill="none" aria-hidden="true">
+                  <path d="M4 20 Q20 0 36 20" stroke="currentColor" stroke-width="5" opacity=".35" />
+                  <path d="M6 21.5 Q20 3.5 34 21.5" stroke="var(--accent)" stroke-width="2" /></svg
+                >Дуга
+              </button>
+              <button type="button" data-v="ring" aria-pressed="false">
+                <svg viewBox="0 0 40 24" fill="none" aria-hidden="true">
+                  <circle cx="20" cy="12" r="8" stroke="currentColor" stroke-width="5" opacity=".35" />
+                  <circle cx="20" cy="12" r="10.5" stroke="var(--accent)" stroke-width="2" /></svg
+                >Колонна
+              </button>
+            </div>
+            <p class="hint" id="shapeNote"></p>
+            <div class="bopts" id="bendOpts" hidden>
+              <div class="segwrap">
+                <span id="dirLbl">Куда смотрят светодиоды</span>
+                <div class="seg dirseg" id="dirSeg" role="group" aria-labelledby="dirLbl">
+                  <button type="button" data-v="concave" aria-pressed="true">Внутрь</button>
+                  <button type="button" data-v="convex" aria-pressed="false">Наружу</button>
+                </div>
+              </div>
+              <p class="hint" id="dirHint"></p>
+              <details class="more" id="bendMore">
+                <summary>Дополнительно</summary>
+                <label
+                  ><span>Запас до предела, %</span><input id="bMargin" inputmode="decimal" autocomplete="off"
+                /></label>
+                <p class="hint">Ближе этого к минимальному радиусу — жёлтое предупреждение.</p>
+                <label
+                  ><span>Толщина экрана с креплением, мм</span
+                  ><input id="bThick" inputmode="decimal" autocomplete="off"
+                /></label>
+                <p class="hint">Для диаметра «по колонне» и радиуса каркаса. 0 — не учитывать.</p>
+                <div class="segwrap" id="refField">
+                  <span id="refLbl">Диаметр колонны считаем</span>
+                  <div class="seg dirseg" id="refSeg" role="group" aria-labelledby="refLbl">
+                    <button type="button" data-v="screen" aria-pressed="true">по экрану</button>
+                    <button type="button" data-v="core" aria-pressed="false">по колонне</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </fieldset>
+
+          <div class="status" id="status" role="status" aria-live="polite"></div>
+          <div class="actions"><button type="button" class="btn" id="clear">Очистить</button></div>
+        </section>
+
+        <section class="preview" aria-label="Результат">
+          <div class="topbars">
+            <div class="viewbar" id="viewbar" role="group" aria-label="Вид">
+              <button type="button" data-view="plan" aria-pressed="true">Схема</button>
+              <button type="button" data-view="front" aria-pressed="false">3D спереди</button>
+              <button type="button" data-view="back" aria-pressed="false">3D сзади</button>
+            </div>
+            <div class="mediabar" id="mediabar" role="group" aria-label="Контент на экране">
+              <button type="button" data-media="off" aria-pressed="false">Выкл</button>
+              <button type="button" data-media="neon" aria-pressed="true">✦ Шоурил</button>
+              <button type="button" data-media="space" aria-pressed="false">Космос</button>
+              <button type="button" data-media="test" aria-pressed="false">Тест-таблица</button>
+              <label class="upbtn" id="uploadLbl" title="Загрузить свою картинку или видео (MP4/WebM/JPG/PNG)">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <path d="M8 11V2m0 0L4.5 5.5M8 2l3.5 3.5M2 12v1.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V12" />
+                </svg>
+                <span>Свой файл</span>
+                <input type="file" id="mediaUpload" accept="image/*,video/*" />
+              </label>
+              <span class="sep" aria-hidden="true"></span>
+              <button
+                type="button"
+                class="map-toggle"
+                id="mapToggleBtn"
+                aria-pressed="true"
+                title="Показать или скрыть сетку модулей, рамки карт и портов на экране"
+              >
+                Сетка и порты
+              </button>
+            </div>
+          </div>
+          <div class="fitbar" id="fitbar" hidden>
+            <div class="viewbar" id="fitSeg" role="group" aria-label="Как вписать контент в экран">
+              <button
+                type="button"
+                data-fit="contain"
+                aria-pressed="true"
+                title="Весь кадр виден, пропорции сохранены, по краям — чёрные поля"
+              >
+                Вписать
+              </button>
+              <button
+                type="button"
+                data-fit="cover"
+                aria-pressed="false"
+                title="Экран заполнен целиком, пропорции сохранены, лишнее обрезано"
+              >
+                Заполнить
+              </button>
+              <button
+                type="button"
+                data-fit="stretch"
+                aria-pressed="false"
+                title="Кадр растянут под экран, пропорции могут исказиться"
+              >
+                Растянуть
+              </button>
+              <button
+                type="button"
+                data-fit="pixel"
+                aria-pressed="false"
+                title="Один пиксель файла — один пиксель экрана, без масштаба"
+              >
+                1:1 по пикселям
+              </button>
+            </div>
+            <div class="viewbar" id="anchorSeg" role="group" aria-label="Привязка кадра" hidden>
+              <button type="button" data-anchor="center" aria-pressed="true">по центру</button>
+              <button
+                type="button"
+                data-anchor="tl"
+                aria-pressed="false"
+                title="Как окно вывода контроллера по умолчанию: от точки 0,0"
+              >
+                от левого верха
+              </button>
+            </div>
+            <span class="fitinfo" id="fitInfo"></span>
+          </div>
+          <div class="stage" id="stage">
+            <svg
+              id="screen"
+              xmlns="http://www.w3.org/2000/svg"
+              preserveAspectRatio="xMidYMid meet"
+              role="img"
+              aria-label="Схема экрана"
+            ></svg>
+            <canvas
+              id="v3d"
+              role="img"
+              aria-label="Объёмный вид экрана: левая кнопка мыши вращает, правая перемещает камеру, колесо масштабирует"
+            ></canvas>
+            <div class="zoom-hud" aria-label="Масштаб 3D">
+              <button type="button" id="zoomOutBtn" title="Отдалить">−</button>
+              <span id="zoomVal" title="Сбросить масштаб (100%)">100%</span>
+              <button type="button" id="zoomInBtn" title="Приблизить">+</button>
+            </div>
+            <div class="empty">Здесь появится схема экрана</div>
+          </div>
+          <p class="v3hint" id="v3hint" hidden></p>
+          <p class="legend" id="legend"></p>
+
+          <dl class="stats">
+            <div>
+              <dt>Разрешение</dt>
+              <dd id="sRes">—</dd>
+            </div>
+            <div>
+              <dt>Пикселей</dt>
+              <dd id="sPix">—</dd>
+            </div>
+            <div>
+              <dt>Модули</dt>
+              <dd id="sMod">—</dd>
+            </div>
+            <div>
+              <dt>Кабинеты</dt>
+              <dd id="sCab">—</dd>
+            </div>
+            <div>
+              <dt>Площадь</dt>
+              <dd id="sArea">—</dd>
+            </div>
+            <div>
+              <dt>Соотношение сторон</dt>
+              <dd id="sAspect">—</dd>
+            </div>
+            <div>
+              <dt>Входной сигнал</dt>
+              <dd id="sSignal">—</dd>
+            </div>
+            <div>
+              <dt>Порты RJ45</dt>
+              <dd id="sPorts">—</dd>
+            </div>
+          </dl>
+
+          <section class="bendsec" id="bendSec" hidden aria-label="Изгиб экрана">
+            <h2 id="bendH">Изгиб экрана</h2>
+            <p class="bintro" id="bendIntro"></p>
+            <div class="bverdict" id="verdict" aria-live="polite"></div>
+            <div class="bgrid">
+              <figure class="btop">
+                <div class="bcap">
+                  <h3>Вид сверху</h3>
+                  <span>в масштабе, зритель снизу</span>
+                </div>
+                <svg class="draw" id="top" role="img" aria-label="Вид сверху на экран"></svg>
+                <div class="blegend">
+                  <span><i></i>светодиоды</span>
+                  <span><i class="body"></i><span id="bodyTxt">модули</span></span>
+                  <span id="ghostLegend"
+                    ><i class="ghost"></i><span id="ghostTxt">самый крутой допустимый изгиб</span></span
+                  >
+                  <span id="gapLegend" hidden><i class="gap"></i><span id="gapTxt">разрыв</span></span>
+                </div>
+              </figure>
+              <div class="bside">
+                <div class="ctl">
+                  <div class="ctlhead">
+                    <span class="lbl" id="slLbl">Изгиб экрана</span><span class="ctlval" id="slVal"></span>
+                  </div>
+                  <div class="slider">
+                    <div class="limit" id="slLimit" hidden></div>
+                    <input type="range" id="range" aria-labelledby="slLbl" />
+                    <div class="ticks" id="slTicks"></div>
+                  </div>
+                </div>
+                <div class="tiles" id="tiles"></div>
+              </div>
+            </div>
+          </section>
+        </section>
+      </div>
+
+      <section class="wiring" id="wiring" aria-label="Приёмные карты и порты">
+        <h2>Приёмные карты и порты</h2>
+        <p>
+          Один кабинет — одна приёмная карта. Без кабинета карта берёт блок модулей по режиму: Standard — 1 модуль в
+          ширину, Symmetrical — 2, Triple — 3, Quadruple — 4; в высоту — сколько позволяют разъёмы карты (12 у MRV412,
+          16 у MRV416) и её предел по пикселям (MRV412 — 512×512, MRV416 — 512×384 px). Порт RJ45 держит до
+          650&nbsp;000&nbsp;px при 8 битах (325&nbsp;000 при 10 битах), и считается не сумма карт, а прямоугольник, в
+          который вписаны все карты порта.
+        </p>
+        <div class="placeholder">Появится после расчёта экрана</div>
+        <div class="wbody">
+          <div class="wtools">
+            <label
+              ><span>Приёмная карта</span
+              ><select id="cardModel"></select
+            ></label>
+            <div class="segwrap" id="modeWrap">
+              <span>Режим карты</span>
+              <div class="seg" id="modeSeg" role="group" aria-label="Режим приёмной карты">
+                <button type="button" data-v="std" aria-pressed="false">Standard</button>
+                <button type="button" data-v="sym" aria-pressed="false">Symmetrical</button>
+                <button type="button" data-v="tri" aria-pressed="false">Triple</button>
+                <button type="button" data-v="quad" aria-pressed="false">Quadruple</button>
+              </div>
+            </div>
+            <div class="segwrap">
+              <span>Кабель идёт</span>
+              <div class="seg" id="snakeSeg" role="group" aria-label="Направление змейки">
+                <button type="button" data-v="h" aria-pressed="true">по строкам</button>
+                <button type="button" data-v="v" aria-pressed="false">по столбцам</button>
+              </div>
+            </div>
+            <div class="segwrap">
+              <span>Глубина цвета</span>
+              <div class="seg" id="bitSeg" role="group" aria-label="Глубина цвета">
+                <button type="button" data-v="8" aria-pressed="true">8 бит</button>
+                <button type="button" data-v="10" aria-pressed="false">10 бит</button>
+              </div>
+            </div>
+            <div class="segwrap">
+              <span>Запас по порту</span>
+              <div class="seg" id="safeSeg" role="group" aria-label="Запас по порту">
+                <button type="button" data-v="0" aria-pressed="true">впритык</button>
+                <button type="button" data-v="1" aria-pressed="false">запас 10 %</button>
+              </div>
+            </div>
+            <div class="segwrap">
+              <span>Схема портов</span>
+              <div class="seg" id="mapSideSeg" role="group" aria-label="С какой стороны смотрим на схему">
+                <button type="button" data-v="front" aria-pressed="true">спереди</button>
+                <button type="button" data-v="back" aria-pressed="false">сзади</button>
+              </div>
+            </div>
+            <button type="button" class="btn" id="autoBtn">Разложить автоматически</button>
+          </div>
+          <p class="cardnote" id="cardNote"></p>
+          <div class="modes" id="modesBox"></div>
+          <div class="wverdict" id="wVerdict" role="status" aria-live="polite"></div>
+          <div class="wgrid">
+            <div class="wmap">
+              <div class="palette" id="palette"></div>
+              <div class="mapbox" id="mapBox">
+                <svg
+                  id="wiremap"
+                  xmlns="http://www.w3.org/2000/svg"
+                  role="img"
+                  aria-label="Подключение приёмных карт к портам"
+                ></svg>
+              </div>
+            </div>
+            <div class="ptable">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Порт</th>
+                    <th>Карт</th>
+                    <th>Прямоугольник, px</th>
+                    <th>Загрузка</th>
+                  </tr>
+                </thead>
+                <tbody id="ptBody"></tbody>
+              </table>
+              <div class="pfoot" id="ptFoot"></div>
+            </div>
+          </div>
+          <div class="cardview" id="cardView">
+            <div class="cvhead">
+              <h3>Карта и шлейфы к модулям</h3>
+              <div class="cvtools">
+                <button type="button" class="btn" id="cvPrev" aria-label="Предыдущая карта">◀</button>
+                <select id="cvSel" aria-label="Какую карту показать"></select>
+                <button type="button" class="btn" id="cvNext" aria-label="Следующая карта">▶</button>
+                <button type="button" class="btn" id="cvReset" hidden>Вернуть порядок JH</button>
+                <div class="seg" id="cvSide" role="group" aria-label="С какой стороны смотрим">
+                  <button type="button" data-v="back" aria-pressed="true">Сзади, как при монтаже</button>
+                  <button type="button" data-v="front" aria-pressed="false">Спереди</button>
+                </div>
+              </div>
+            </div>
+            <p class="cvinfo" id="cvInfo"></p>
+            <div class="cvbox">
+              <svg
+                id="cvSvg"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="Приёмная карта и шлейфы к модулям"
+              ></svg>
+            </div>
+            <p class="cvnote" id="cvNote"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="equipment" aria-label="Подбор оборудования">
+        <h2>Подбор оборудования</h2>
+        <div class="cols">
+          <div class="col">
+            <h3>Асинхронные контроллеры</h3>
+            <ul id="listAsync"></ul>
+          </div>
+          <div class="col">
+            <h3>Синхронные контроллеры</h3>
+            <ul id="listSync"></ul>
+          </div>
+          <div class="col">
+            <h3>Приёмные карты</h3>
+            <ul id="listRecv"></ul>
+          </div>
+        </div>
+        <p class="note" id="note"></p>
+      </section>
+
+      <section class="summary" id="sumSec" aria-label="Итог для клиента">
+        <div class="sumhead">
+          <h2>Итог для клиента</h2>
+          <div class="sumactions">
+            <button type="button" class="btn" id="shareBtn" disabled>🔗 Ссылка на расчёт</button>
+            <button type="button" class="btn" id="printBtn" disabled>🖨 Печать / PDF</button>
+            <button type="button" class="btn primary" id="copyBtn" disabled>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="5" y="5" width="9" height="9" rx="1.5" />
+                <path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" /></svg
+              >Скопировать
+            </button>
+          </div>
+        </div>
+        <p class="sumempty" id="sumEmpty">Появится после расчёта экрана</p>
+        <pre class="sumtext" id="sumText" hidden></pre>
+        <textarea id="copyFallback" readonly hidden aria-label="Текст итога"></textarea>
+      </section>
+      <div class="toast" id="toast" role="status" hidden></div>
+    </div>
+
+    <script src="js/01-data.js"></script>
+    <script src="js/02-calc.js"></script>
+    <script src="js/03-wiring.js"></script>
+    <script src="js/04-card-view.js"></script>
+    <script src="js/05-view3d.js"></script>
+    <script src="js/06-bend.js"></script>
+    <script src="js/07-view3d-curved.js"></script>
+    <script src="js/08-summary.js"></script>
+    <script src="js/09-media.js"></script>
+    <script src="js/10-scene.js"></script>
+    <script src="js/11-scene-content.js"></script>
+    <script src="js/12-scene-io.js"></script>
+  </body>
+</html>

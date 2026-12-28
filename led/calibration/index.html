@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Время калибровки LED-экрана</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3F5F8; --panel:#FFFFFF; --ink:#18202E; --muted:#5A6577; --line:#D6DCE5;
+  --r:#E0444B; --g:#23A065; --b:#3B5FD9; --warn-bg:#FFF4E5; --warn-ink:#8A4B00;
+  --stop-bg:#FDECEC; --stop-ink:#9B1C22; --field:#F7F9FB;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#131821; --panel:#1B2230; --ink:#E7ECF3; --muted:#9AA6B8; --line:#2E3747;
+    --r:#FF6369; --g:#3DD68C; --b:#7B97FF; --warn-bg:#3A2A12; --warn-ink:#FFC57A;
+    --stop-bg:#3D1719; --stop-ink:#FF9CA0; --field:#222A39;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131821; --panel:#1B2230; --ink:#E7ECF3; --muted:#9AA6B8; --line:#2E3747;
+  --r:#FF6369; --g:#3DD68C; --b:#7B97FF; --warn-bg:#3A2A12; --warn-ink:#FFC57A;
+  --stop-bg:#3D1719; --stop-ink:#FF9CA0; --field:#222A39;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:400 15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 48px}
+header{display:flex;align-items:flex-end;gap:18px;margin-bottom:24px;flex-wrap:wrap}
+.triad{display:flex;gap:4px}
+.triad i{display:block;width:10px;height:26px;border-radius:5px}
+.triad i:nth-child(1){background:var(--r)}.triad i:nth-child(2){background:var(--g)}.triad i:nth-child(3){background:var(--b)}
+.home{display:inline-block;margin-bottom:14px;font-size:14px;color:var(--muted);text-decoration:none}
+.home:hover{color:var(--b);text-decoration:underline}
+.home:focus-visible{outline:2px solid var(--b);outline-offset:2px;border-radius:2px}
+h1{margin:0;font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:4px 0 0;font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:22px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 8px;margin-bottom:16px}
+section.card h2{font-size:17px;margin:0 0 12px;font-weight:600}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+input:disabled,select:disabled{opacity:1;color:var(--ink);background:transparent;border-style:dashed;cursor:default;-webkit-text-fill-color:var(--ink)}
+.lockline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+input[type=number],input[type=text],select{
+  font:inherit;font-size:15px;color:var(--ink);background:var(--field);
+  border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible,.seg label:focus-within{outline:2px solid var(--b);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.seg label{position:relative;border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer;font-size:14px;background:var(--field)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 14px;margin-bottom:12px}
+.checks label{display:flex;gap:9px;align-items:flex-start;font-size:14px;cursor:pointer}
+.checks input{margin-top:3px;accent-color:var(--b);width:16px;height:16px;flex:none}
+.hint{font-size:12.5px;color:var(--muted);margin:-4px 0 12px}
+.derived{font-size:14px;color:var(--muted);margin:0 0 12px}
+.derived b{color:var(--ink);font-weight:600}
+details.rates{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:16px}
+details.rates summary{cursor:pointer;font-weight:600;font-size:16px}
+details.rates[open] summary{margin-bottom:12px}
+.subhead{font-size:13.5px;font-weight:600;margin:6px 0 8px}
+aside{position:sticky;top:calc(16px + env(safe-area-inset-top,0px))}
+@media (max-width:900px){aside{position:static}}
+.result{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.preview{border-radius:10px;background:var(--field);border:1px solid var(--line);padding:12px;margin-bottom:14px}
+.preview svg{display:block;width:100%;height:auto;max-height:260px}
+.preview p{margin:8px 0 0;font-size:13.5px;color:var(--muted)}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 2px}
+.total .sum{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.total .lbl{color:var(--muted);font-size:14px}
+.facts{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin:6px 0 14px}
+.facts b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:7px 0;border-top:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;white-space:nowrap;padding-left:12px}
+tr.minrow td{color:var(--muted)}
+.notes{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.note{border-radius:9px;padding:9px 12px;font-size:13.5px;line-height:1.45}
+.note.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.note.stop{background:var(--stop-bg);color:var(--stop-ink);font-weight:500}
+.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+button{font:inherit;font-size:14px;border-radius:9px;padding:9px 14px;cursor:pointer;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+button.primary{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.toast{font-size:13px;color:var(--g);align-self:center}
+.foot{color:var(--muted);font-size:12.5px;margin-top:10px}
+.hidden{display:none!important}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 14px}
+.big div{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.big span{display:block;font-size:13px;color:var(--muted)}
+.big b{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.issue{background:var(--stop-bg);color:var(--stop-ink);border-radius:9px;padding:9px 12px;font-size:13.5px;margin-bottom:10px}
+.suggest{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.chip{padding:4px 10px;font-size:13px;border-radius:999px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+input[aria-invalid="true"]{border-color:var(--r)}
+@media (prefers-reduced-motion:no-preference){ .preview rect.cell{transition:fill .2s} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="../index.html">← Все инструменты</a>
+  <header>
+    <div class="triad" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div>
+      <h1>Время калибровки LED-экрана</h1>
+      <p class="sub">Калибровка на месте. Стоимость по этому времени считает менеджер.</p>
+    </div>
+  </header>
+
+  <div class="grid">
+    <main>
+      <section class="card">
+        <h2>Экран</h2>
+        <div class="row">
+          <label class="f">Модуль или кабинет<select id="module"></select></label>
+          <label class="f">Тип светодиодов
+            <select id="ledType">
+              <option value="smd">SMD</option>
+              <option value="cob">COB</option>
+              <option value="mini">MiniLED</option>
+            </select>
+          </label>
+          <label class="f">Камера<select id="camSel"></select></label>
+        </div>
+        <div class="row">
+          <label class="f"><span id="lblX">Модулей по ширине</span><input type="number" id="modX" value="16" min="1" step="1" inputmode="numeric"></label>
+          <label class="f"><span id="lblY">Модулей по высоте</span><input type="number" id="modY" value="18" min="1" step="1" inputmode="numeric"></label>
+          <label class="f">Ширина, мм<input type="number" id="mmW" value="5120" min="1" step="320" inputmode="decimal"></label>
+          <label class="f">Высота, мм<input type="number" id="mmH" value="2880" min="1" step="160" inputmode="decimal"></label>
+        </div>
+        <p class="hint" id="sizeHint"></p>
+        <div id="sizeIssues"></div>
+        <p class="derived" id="pxOut"></p>
+      </section>
+
+      <section class="card" id="settings">
+        <div class="lockline">
+          <h2 style="margin:0">Нормы времени</h2>
+          <div class="actions" style="margin:0">
+            <button type="button" id="editBtn">Изменить</button>
+            <button type="button" class="primary hidden" id="saveBtn">Сохранить</button>
+            <button type="button" class="hidden" id="cancelBtn">Отмена</button>
+          </div>
+        </div>
+        <p class="hint" style="margin-top:10px">Камера не видит весь экран сразу: она фотографирует его по частям. Одна такая часть — это <b>участок</b>, то, что камера снимает за один раз. Ниже — сколько минут уходит на один участок, включая наведение, съёмку красного, зелёного и синего, анализ и загрузку поправок в экран.</p>
+        <div class="row">
+          <label class="f">Подготовка на объекте, ч<input type="number" id="setup" min="0" step="0.5" disabled></label>
+        </div>
+        <div class="subhead">Минут на один участок</div>
+        <div class="row">
+          <label class="f">Canon<input type="number" id="tCanon" min="0.1" step="0.1" disabled></label>
+          <label class="f">Caliris C1200<input type="number" id="tC1200" min="0.1" step="0.1" disabled></label>
+          <label class="f">Caliris C3200<input type="number" id="tC3200" min="0.1" step="0.5" disabled></label>
+        </div>
+        <div class="actions hidden" id="resetRow" style="margin-top:0;margin-bottom:10px"><button type="button" id="resetRates">Вернуть исходные значения</button></div>
+        <p class="hint" id="customNote"></p>
+      </section>
+    </main>
+
+    <aside>
+      <div class="result" aria-live="polite">
+        <p class="derived" id="camOut"></p>
+        <div class="big" style="grid-template-columns:1fr">
+          <div><span>Минимальное время калибровки</span><b id="hours">—</b></div>
+        </div>
+        <p class="hint" style="margin:-6px 0 12px">Это время без задержек. Реальное может быть больше: повторная съёмка участков, битые пиксели, проблемы с подключением, ожидание темноты.</p>
+        <table id="breakdown"></table>
+        <p class="derived" id="altOut" style="margin-top:10px"></p>
+        <div class="preview" id="previewBox" style="margin-top:14px">
+          <svg id="gridSvg" viewBox="0 0 400 225" role="img" aria-label="Разбивка экрана на участки съёмки"></svg>
+          <p id="previewText"></p>
+        </div>
+        <div class="notes" id="notes"></div>
+        <div class="actions">
+          <button type="button" class="primary" id="copyBtn">Скопировать для менеджера</button>
+          <span class="toast" id="toast"></span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  // =================================================================
+  //  КОНСТАНТЫ. Исходные нормы времени — меняются только здесь, в файле.
+  // =================================================================
+  const CONSTANTS = {
+    setup: 2,            // подготовка и настройка на объекте, ч
+    tCanon: 2,           // минут на один участок, камера Canon
+    tC1200: 5,           // минут на один участок, Caliris C1200
+    tC3200: 20           // минут на один участок, Caliris C3200
+  };
+  const SET_IDS = Object.keys(CONSTANTS);
+  const KEY = "ledcalib-time-v2";
+  let current = {...CONSTANTS};
+  try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) SET_IDS.forEach(id => { if (s[id] !== undefined) current[id] = s[id]; }); } catch(e) {}
+  const fill = vals => SET_IDS.forEach(id => $(id).value = vals[id]);
+  const isCustom = () => SET_IDS.some(id => String(current[id]) !== String(CONSTANTS[id]));
+  function setEditing(on){
+    SET_IDS.forEach(id => $(id).disabled = !on);
+    $("editBtn").classList.toggle("hidden", on);
+    $("saveBtn").classList.toggle("hidden", !on);
+    $("cancelBtn").classList.toggle("hidden", !on);
+    $("resetRow").classList.toggle("hidden", !on);
+    $("customNote").textContent = isCustom()
+      ? "Значения изменены и действуют только в этом браузере. Чтобы изменить их для всех, поменяйте константы в файле."
+      : "";
+  }
+  $("editBtn").addEventListener("click", () => setEditing(true));
+  $("cancelBtn").addEventListener("click", () => { fill(current); setEditing(false); calc(); });
+  $("saveBtn").addEventListener("click", () => {
+    SET_IDS.forEach(id => current[id] = parseFloat($(id).value) || CONSTANTS[id]);
+    try { isCustom() ? localStorage.setItem(KEY, JSON.stringify(current)) : localStorage.removeItem(KEY); } catch(e) {}
+    fill(current); setEditing(false); calc();
+  });
+  $("resetRates").addEventListener("click", () => { fill(CONSTANTS); calc(); });
+  fill(current);
+
+  const num = id => { const v = parseFloat(String($(id).value).replace(",", ".")); return isFinite(v) ? v : 0; };
+  const fmtN = n => Math.round(n).toLocaleString("ru-RU");
+  const fmtD = n => (Math.round(n*100)/100).toLocaleString("ru-RU");
+  const fmtH = h => (Math.round(h*10)/10).toLocaleString("ru-RU");
+  const isMultiple = (v, step) => v > 0 && Math.abs(v/step - Math.round(v/step)) < 1e-9;
+  const plural = (n, [one, few, many]) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : (a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many); };
+  const intVal = id => { const v = Number($(id).value); return Number.isInteger(v) && v > 0 ? v : null; };
+
+  // Модули 320×160 мм и кабинеты 600×337,5 мм (8 модулей: 4 × 2)
+  const UNITS = {
+    "Q1.25": {kind:"module", size:[320,160], res:[256,128], led:"smd"},
+    "Q1.53": {kind:"module", size:[320,160], res:[208,104], led:"smd"},
+    "Q1.86": {kind:"module", size:[320,160], res:[172,86],  led:"smd"},
+    "Q2":    {kind:"module", size:[320,160], res:[160,80],  led:"smd"},
+    "Q2.5":  {kind:"module", size:[320,160], res:[128,64],  led:"smd"},
+    "Q3":    {kind:"module", size:[320,160], res:[104,52],  led:"smd"},
+    "Q4":    {kind:"module", size:[320,160], res:[80,40],   led:"smd"},
+    "Q5":    {kind:"module", size:[320,160], res:[64,32],   led:"smd"},
+    "Q6.66": {kind:"module", size:[320,160], res:[48,24],   led:"smd"},
+    "Q8":    {kind:"module", size:[320,160], res:[40,20],   led:"smd"},
+    "Кабинет P0.9375": {kind:"cabinet", size:[600,337.5], res:[640,360], led:"cob"},
+    "Кабинет P1.2":    {kind:"cabinet", size:[600,337.5], res:[480,270], led:"cob"},
+    "Кабинет P1.5":    {kind:"cabinet", size:[600,337.5], res:[384,216], led:"cob"}
+  };
+  const MODS_PER_CAB = 8;
+
+  const CAM = {
+    canon: {name:"Canon", soft:"NovaCLB-Screen", w:224, h:150, t:"tCanon"},
+    c1200: {name:"Caliris C1200", soft:"CalCube", w:480, h:330, t:"tC1200"},
+    c3200: {name:"Caliris C3200", soft:"CalCube", w:2300, h:1600, t:"tC3200"}
+  };
+
+  const sel = $("module");
+  const gMod = document.createElement("optgroup"); gMod.label = "Модули 320×160 мм";
+  const gCab = document.createElement("optgroup"); gCab.label = "Кабинеты 600×337,5 мм";
+  for (const [name, u] of Object.entries(UNITS)) (u.kind === "module" ? gMod : gCab).append(new Option(`${name}, ${u.res[0]}×${u.res[1]} px`, name));
+  sel.append(gMod, gCab);
+  sel.value = "Q2";
+  const unit = () => UNITS[sel.value];
+
+  function applyUnit(){
+    const u = unit();
+    const w = u.kind === "cabinet" ? "Кабинетов" : "Модулей";
+    $("lblX").textContent = `${w} по ширине`;
+    $("lblY").textContent = `${w} по высоте`;
+    $("mmW").step = u.size[0]; $("mmH").step = u.size[1];
+    $("sizeHint").textContent = `Введите количество или размер в мм. Размер должен быть кратен ${fmtD(u.size[0])}×${fmtD(u.size[1])} мм.`;
+  }
+  sel.addEventListener("change", () => {
+    const u = unit();
+    $("ledType").value = u.led;
+    applyUnit();
+    const x = intVal("modX"), y = intVal("modY");
+    if (x) $("mmW").value = +(x * u.size[0]).toFixed(3);
+    if (y) $("mmH").value = +(y * u.size[1]).toFixed(3);
+  });
+  $("mmW").addEventListener("input", () => { const v = num("mmW"); if (isMultiple(v, unit().size[0])) $("modX").value = Math.round(v / unit().size[0]); });
+  $("mmH").addEventListener("input", () => { const v = num("mmH"); if (isMultiple(v, unit().size[1])) $("modY").value = Math.round(v / unit().size[1]); });
+  $("modX").addEventListener("input", () => { const v = intVal("modX"); if (v) $("mmW").value = +(v * unit().size[0]).toFixed(3); });
+  $("modY").addEventListener("input", () => { const v = intVal("modY"); if (v) $("mmH").value = +(v * unit().size[1]).toFixed(3); });
+
+  function checkSize(u){
+    const box = $("sizeIssues"); box.innerHTML = "";
+    let ok = true;
+    [["mmW", u.size[0], "Ширина", "modX"], ["mmH", u.size[1], "Высота", "modY"]].forEach(([id, step, label, cntId]) => {
+      const inp = $(id), v = num(id);
+      inp.removeAttribute("aria-invalid");
+      if (isMultiple(v, step)) return;
+      ok = false;
+      inp.setAttribute("aria-invalid", "true");
+      const block = document.createElement("div");
+      block.className = "issue";
+      block.textContent = `${label} должна быть кратна ${fmtD(step)} мм.`;
+      const k = Math.floor(v / step + 1e-9);
+      const row = document.createElement("div"); row.className = "suggest"; row.append("Подставить:");
+      [k, k + 1].filter(n => n >= 1).forEach(n => {
+        const x = +(n * step).toFixed(3);
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "chip"; b.textContent = fmtD(x) + " мм";
+        b.addEventListener("click", () => { inp.value = x; $(cntId).value = n; calc(); });
+        row.append(b);
+      });
+      block.append(row); box.append(block);
+    });
+    return ok;
+  }
+
+  let lastText = "";
+  function calc(){
+    const u = unit();
+    const led = $("ledType").value;
+    const fine = led === "cob" || led === "mini";
+    // SMD: любая камера. COB и MiniLED: только Caliris
+    const allowed = fine ? ["c1200", "c3200"] : ["canon", "c1200", "c3200"];
+    const camSel = $("camSel");
+    const prev = camSel.value;
+    camSel.innerHTML = "";
+    allowed.forEach(k => camSel.add(new Option(CAM[k].name, k)));
+    camSel.value = allowed.includes(prev) ? prev : allowed[0];
+    const camKey = camSel.value;
+    const cam = CAM[camKey];
+    const soft = fine ? "CalCube" : "NovaCLB-Screen";
+    $("camOut").innerHTML = `Камера <b>${cam.name}</b>, программа <b>${soft}</b>` + (fine ? ". COB и MiniLED калибруются только камерой Caliris." : "");
+
+    const notes = [];
+    const ok = checkSize(u);
+    if (!ok) {
+      $("pxOut").textContent = ""; $("hours").textContent = "—";
+      $("breakdown").innerHTML = ""; $("notes").innerHTML = ""; $("altOut").innerHTML = ""; drawGrid(0,0,0,0,1,1,""); lastText = "";
+      return;
+    }
+    const nx = Math.round(num("mmW") / u.size[0]), ny = Math.round(num("mmH") / u.size[1]);
+    const pxW = nx*u.res[0], pxH = ny*u.res[1];
+    const mods = u.kind === "cabinet" ? nx*ny*MODS_PER_CAB : nx*ny;
+    const area = num("mmW")*num("mmH")/1e6;
+    $("pxOut").innerHTML = (u.kind === "cabinet"
+      ? `Кабинетов <b>${fmtN(nx*ny)}</b>, модулей <b>${fmtN(mods)}</b>. `
+      : `Модулей <b>${fmtN(mods)}</b>. `) + `Разрешение <b>${fmtN(pxW)} × ${fmtN(pxH)}</b> px. Площадь ${fmtD(area)} м².`;
+
+    const timeFor = c => {
+      const cols = Math.ceil(pxW/c.w), rows = Math.ceil(pxH/c.h), parts = cols*rows;
+      const tPart = num(c.t);
+      const shootH = parts * tPart / 60;
+      const setupH = num("setup");
+      return {cols, rows, parts, tPart, shootH, setupH, totalH: shootH + setupH};
+    };
+    const {cols, rows, parts, tPart, shootH, setupH, totalH} = timeFor(cam);
+    const alts = allowed.filter(k => k !== camKey).map(k => {
+      const a = timeFor(CAM[k]);
+      return `${CAM[k].name}: <b>от ${fmtH(a.totalH)} ч</b>, ${fmtN(a.parts)} ${plural(a.parts,["участок","участка","участков"])}`;
+    });
+    $("altOut").innerHTML = alts.length ? `Другими камерами:<br>${alts.join("<br>")}` : "";
+
+    $("hours").textContent = `от ${fmtH(totalH)} ч`;
+    $("breakdown").innerHTML =
+      `<tr><td>Съёмка: ${fmtN(parts)} ${plural(parts,["участок","участка","участков"])} × ${fmtH(tPart)} мин</td><td>${fmtH(shootH)} ч</td></tr>` +
+      `<tr><td>Подготовка и настройка</td><td>${fmtH(setupH)} ч</td></tr>`;
+
+    if (led === "mini") notes.push("Для MiniLED по руководству CalCube нужен колориметр, а его у нас нет. Без колориметра заказ не брать.");
+    $("notes").innerHTML = notes.map(t => `<div class="note stop">${t}</div>`).join("");
+    drawGrid(pxW, pxH, cols, rows, cam.w, cam.h, cam.name);
+
+    lastText = `Экран: ${sel.value}, ${fmtN(nx)} × ${fmtN(ny)} ${u.kind === "cabinet" ? "кабинетов" : "модулей"}, ${fmtD(num("mmW"))} × ${fmtD(num("mmH"))} мм (${fmtD(area)} м²)\n` +
+      `Разрешение: ${fmtN(pxW)} × ${fmtN(pxH)} px, светодиоды ${led.toUpperCase()}\n` +
+      `Камера: ${cam.name} (${soft}), участков съёмки: ${parts}\n` +
+      `Минимальное время калибровки: от ${fmtH(totalH)} ч (съёмка ${fmtH(shootH)} ч + подготовка ${fmtH(setupH)} ч). Реальное время может быть больше.` + (notes.length ? `\nВнимание: ${notes.join(" ")}` : "");
+  }
+
+  // Как кнопка «Recommend» в NovaCLB: число участков по лимиту камеры,
+  // а сам экран делится на равные участки (например, 512×256 → 3×2 по 171×128).
+  function drawGrid(pxW, pxH, cols, rows, cw, ch, camName){
+    const svg = $("gridSvg");
+    if (!pxW || !pxH) { svg.innerHTML = ""; $("previewText").textContent = "Введите размер экрана."; return; }
+    const W = 400, maxH = 225;
+    let w = W, h = W * pxH / pxW;
+    if (h > maxH) { h = maxH; w = maxH * pxW / pxH; }
+    svg.setAttribute("viewBox", `0 0 ${W} ${Math.max(h, 40)+2}`);
+    const x0 = (W - w)/2, y0 = 1;
+    const pw = w / cols, ph = h / rows;
+    const colors = ["var(--r)","var(--g)","var(--b)"];
+    let s = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5" rx="2"/>`;
+    if (cols*rows <= 600) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      s += `<rect x="${x0 + c*pw}" y="${y0 + r*ph}" width="${pw}" height="${ph}" fill="${colors[(r+c)%3]}" fill-opacity=".16"/>`;
+    }
+    for (let c = 1; c < cols; c++) { const x = x0 + c*pw; s += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0+h}" stroke="var(--ink)" stroke-opacity=".35" stroke-width="${cols>60?.4:.8}"/>`; }
+    for (let r = 1; r < rows; r++) { const y = y0 + r*ph; s += `<line x1="${x0}" y1="${y}" x2="${x0+w}" y2="${y}" stroke="var(--ink)" stroke-opacity=".35" stroke-width="${rows>60?.4:.8}"/>`; }
+    svg.innerHTML = s;
+    const n = cols*rows;
+    $("previewText").textContent = `${camName} за один раз снимает не больше ${cw}×${ch} светодиодов. Экран делится на ${cols}×${rows} = ${n} ${plural(n,["равный участок","равных участка","равных участков"])} примерно по ${Math.ceil(pxW/cols)}×${Math.ceil(pxH/rows)} светодиодов.`;
+  }
+
+  const onChange = () => calc();
+  document.addEventListener("input", onChange);
+  document.addEventListener("change", onChange);
+  $("copyBtn").addEventListener("click", async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(lastText); ok = true; } catch(e) {
+      try { const ta = document.createElement("textarea"); ta.value = lastText; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch(e2) {}
+    }
+    $("toast").textContent = ok ? "Скопировано" : "Не удалось скопировать";
+    setTimeout(() => $("toast").textContent = "", 2500);
+  });
+  applyUnit();
+  setEditing(false);
+  calc();
+})();
+</script>
+</body>
+</html>
