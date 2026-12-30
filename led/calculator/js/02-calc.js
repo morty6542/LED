@@ -460,8 +460,11 @@ function renderResult(r) {
 function renderControllers(ul, list, r) {
   ul.innerHTML = "";
   let bestFound = false;
-  for (const [name, maxPx0, ports, maxW, maxH] of list) {
-    const maxPixels = Math.min(maxPx0, ports * PIXELS_PER_PORT);
+  for (const c of list) {
+    const { name, ports, maxW, baseMaxW, maxH, cap: maxPixels, note } = controllerSpec(
+      c,
+      PIXELS_PER_PORT === PORT_10BIT,
+    );
     const li = document.createElement("li");
     const nameEl = document.createElement("span");
     const metaEl = document.createElement("span");
@@ -470,7 +473,9 @@ function renderControllers(ul, list, r) {
     metaEl.className = "meta";
     stEl.className = "st";
     nameEl.textContent = name;
-    metaEl.textContent = `${ports} ${plural(ports, ["порт", "порта", "портов"])} RJ45, до ${fmtMillions(maxPixels)} px, до ${fmt(maxW)}×${fmt(maxH)}`;
+    metaEl.textContent = `${ports} ${plural(ports, ["порт", "порта", "портов"])} RJ45, до ${fmtMillions(maxPixels)} px, до ${fmt(baseMaxW)}×${fmt(maxH)}`;
+    if (maxW > baseMaxW) metaEl.textContent += `; ultra-long до ${fmt(maxW)}×${fmt(maxH)}`;
+    if (note) metaEl.textContent += `; ${note}`;
 
     if (r) {
       const pixelsOk = r.pixels <= maxPixels;
