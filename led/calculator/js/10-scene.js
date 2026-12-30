@@ -790,8 +790,8 @@ const SC_ALL_CTRL = () =>
 function scCtrlSpec(name, bits10) {
   const c = SC_ALL_CTRL().find((x) => x[1] === name);
   if (!c) return null;
-  const [grp, ...row] = c;
-  return { grp, ...controllerSpec(row, bits10) };
+  const [grp, nm, maxPx0, ports, maxW, maxH] = c;
+  return { grp, name: nm, ports, maxW, maxH, cap: Math.min(maxPx0, ports * (bits10 ? PORT_10BIT : PORT_8BIT)) };
 }
 // ---------- общая змейка: порты сцены считаются по холсту ----------
 // Контроллер грузит порт прямоугольником на своём холсте. Значит, хвосты портов соседних на холсте
@@ -900,6 +900,12 @@ function scBuildPorts() {
   }
   for (const p of P) cl.get(find(p.parts[0].s)).ports.push(p);
   return { ports: P, clusters: [...cl.values()], port, lim };
+}
+function scCtrlSpec(name, bits10) {
+  const c = SC_ALL_CTRL().find((x) => x[1] === name);
+  if (!c) return null;
+  const [grp, nm, maxPx0, ports, maxW, maxH] = c;
+  return { grp, name: nm, ports, maxW, maxH, cap: Math.min(maxPx0, ports * (bits10 ? PORT_10BIT : PORT_8BIT)) };
 }
 // экраны делятся между контроллерами целиком (кластером, если у них общие порты)
 function scAssign(spec, sp) {
@@ -1264,8 +1270,8 @@ function scControllers(t) {
     ["Асинхронные", ASYNC_CONTROLLERS],
     ["Синхронные", SYNC_CONTROLLERS],
   ])
-    for (const c of list) {
-      const { name, ports, maxW, maxH, cap } = controllerSpec(c, t.bits10);
+    for (const [name, maxPx0, ports, maxW, maxH] of list) {
+      const cap = Math.min(maxPx0, ports * (t.bits10 ? PORT_10BIT : PORT_8BIT));
       const why = [];
       if (t.ports > ports) why.push(`нужно ${t.ports} портов`);
       if (t.pixels > cap) why.push("мало пикселей");
